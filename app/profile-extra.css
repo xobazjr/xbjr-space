@@ -1,0 +1,2 @@
+.profilePublicLink{display:inline-flex;align-items:center;gap:5px;margin-top:12px;color:#555;font-size:12px;font-weight:600}.profilePublicLink:hover{color:#111}.profilePublicLink .icon{width:14px;height:14px}.viewerScroll{scrollbar-width:none}.viewerScroll::-webkit-scrollbar{display:none}
+@media(max-width:680px){.profilePublicLink{font-size:13px}.shortsViewer .viewerSlide{height:100dvh}.profileEmpty{min-height:260px}}

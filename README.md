@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# XBJR Space
 
-## Getting Started
+เว็บโซเชียลภาษาไทย โทนขาวดำ สร้างด้วย Next.js App Router, TypeScript, Prisma และ PostgreSQL
 
-First, run the development server:
+## เริ่มใช้งาน
+
+1. เปิด Docker Desktop แล้วสั่ง `docker compose up -d` เพื่อเริ่ม PostgreSQL ในเครื่อง (หรือใช้ PostgreSQL ที่ติดตั้งไว้แล้ว)
+2. คัดลอก `.env.example` เป็น `.env` แล้วแก้ `DATABASE_URL` ให้ตรงกับเครื่อง
+3. ติดตั้ง dependency และสร้างตาราง
 
 ```bash
+npm install
+npx prisma generate
+npm run db:migrate
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+เปิด `http://localhost:3000` สมัครบัญชีเพื่อสร้างโพสต์และคอมเมนต์ รูปภาพที่อัปโหลดเก็บใน `public/uploads` (ขนาดสูงสุด 8 MB) จึงเหมาะกับการพัฒนาในเครื่องเท่านั้น
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## ฟังก์ชัน
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- สมัคร เข้าสู่ระบบ ออกจากระบบ และ session cookie แบบ HTTP-only
+- ฟีดเรียงตามเวลา สร้างโพสต์ข้อความ/รูป เพิ่ม alt text และคอมเมนต์
+- แก้ไขหรือลบโพสต์ของตนเอง และแก้ชื่อ/คำแนะนำตัว
+- หน้าฟีด Shorts แสดงวิดีโอที่มีสถานะ ready
+- Responsive layout, keyboard focus และรองรับ reduced motion
+- สำรวจสถานที่ใกล้ GPS หรือจุดที่ปักหมุดด้วยข้อมูล OpenStreetMap และแชร์สถานที่ไปกับโพสต์
 
-## Learn More
+## สถานที่ใกล้คุณ
 
-To learn more about Next.js, take a look at the following resources:
+ฟีเจอร์สถานที่ใช้ Photon และข้อมูล OpenStreetMap โดยไม่ต้องตั้ง API key หรือสมัคร subscription ค้นหาชื่อเมื่อกดปุ่มเท่านั้น (ไม่มี autocomplete) และใช้ GPS หลังผู้ใช้กดอนุญาต แผนที่แสดงเครดิต OpenStreetMap ตามเงื่อนไขของผู้ให้บริการ
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+ผลการค้นหาจาก Photon ถูกเก็บ cache ในหน่วยความจำชั่วคราวเพื่อลดคำขอ ระบบบันทึกเฉพาะข้อมูลสถานที่ที่ผู้ใช้เลือกแนบกับโพสต์ ไม่บันทึกพิกัด GPS ต้นทาง ผู้ให้บริการสาธารณะอาจจำกัดคำขอหรือขัดข้อง และไม่มี SLA; หากปริมาณใช้งานสูงควรโฮสต์บริการ Photon เองหรือเลือกบริการที่รองรับปริมาณการใช้งาน
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## ข้อจำกัดก่อนใช้งานจริง
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+ยังต้องตั้งค่า PostgreSQL ของสภาพแวดล้อมและรัน migration ก่อนเปิดแอป ฐานข้อมูลนี้ยังไม่มี pagination UI (หน้าแรกดึง 20 รายการ), ระบบ upload ยังเก็บไฟล์ในเครื่อง, และยังไม่มี video upload/transcoding worker จึงยังไม่มีเส้นทางสร้างวิดีโอ Shorts, ไม่มีการยืนยันอีเมล/รีเซ็ตรหัสผ่าน/rate limit/moderation, และยังไม่มี automated test suite

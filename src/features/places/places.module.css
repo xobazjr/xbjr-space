@@ -1,0 +1,86 @@
+.explorer{max-width:920px;margin:0 auto}
+.searchPanel{display:grid;grid-template-columns:minmax(220px,1fr) auto auto auto;align-items:center;gap:10px;padding:15px;background:#fff;border:1px solid #e7e7e7;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.035)}
+.searchBox{display:flex;align-items:center;gap:10px;min-width:0;height:44px;padding:0 13px;border:1px solid #dedede;border-radius:11px;color:#777;background:#fff}
+.searchBox>.icon{width:18px;height:18px}
+.searchBox input{width:100%;min-width:0;border:0;outline:none;background:transparent;color:#171717;font-size:14px}
+.searchBox input::placeholder{color:#999}
+.searchButton,.locationButton,.mapFooter button{min-height:42px;padding:0 15px;border:1px solid #111;border-radius:11px;background:#111;color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+.searchButton:disabled,.mapFooter button:disabled{opacity:.55;cursor:wait}
+.locationButton{display:flex;align-items:center;gap:7px;border-color:#dedede;background:#fff;color:#222}
+.locationButton>.icon{width:17px;height:17px}
+.filterLabel{display:flex;align-items:center;gap:7px;color:#777;font-size:12px;white-space:nowrap}
+.filterLabel select{height:40px;padding:0 9px;border:1px solid #dedede;border-radius:10px;background:#fff;color:#222;font-size:13px}
+.categoryRow{display:flex;gap:8px;overflow-x:auto;padding:16px 1px 3px;scrollbar-width:none}
+.categoryRow::-webkit-scrollbar{display:none}
+.categoryRow button{flex:none;padding:8px 13px;border:1px solid #e3e3e3;border-radius:20px;background:#fff;color:#666;font-size:12px;cursor:pointer}
+.categoryRow button.categoryActive{border-color:#111;background:#111;color:#fff}
+.status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:15px 0 0;padding:12px 14px;border:1px solid #e2e2e2;border-radius:11px;background:#f7f7f7;color:#444;font-size:13px}
+.status button{flex:none;padding:7px 10px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#222;font-size:11px;cursor:pointer}
+.searchSummary{margin:20px 2px 0;color:#888;font-size:12px}.searchSummary b{color:#333}
+.dataAttribution{margin:5px 2px 0;color:#999;font-size:10px}
+.resultsToolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:24px 1px 13px}
+.resultsToolbar h2{margin:0;color:#222;font-size:16px}
+.viewToggle{display:flex;gap:3px;padding:3px;border:1px solid #e7e7e7;border-radius:10px;background:#f6f6f6}
+.viewToggle button{display:flex;align-items:center;gap:6px;padding:7px 10px;border:0;border-radius:7px;background:transparent;color:#777;font-size:12px;cursor:pointer}
+.viewToggle button>.icon{width:15px;height:15px}
+.viewToggle button.viewActive{background:#fff;color:#111;box-shadow:0 1px 4px #00000012}
+.empty{display:grid;justify-items:center;padding:56px 24px;border:1px dashed #ddd;border-radius:16px;background:#fff;text-align:center}
+.empty>.icon{width:27px;height:27px;color:#888}
+.empty h2{margin:13px 0 5px;font-size:16px}
+.empty p{margin:0;color:#888;font-size:13px;line-height:1.6}
+.empty button{margin-top:16px;padding:10px 15px;border:1px solid #111;border-radius:10px;background:#111;color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.placeList,.mapResultList{display:grid;gap:10px}
+.placeCard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border:1px solid #e8e8e8;border-radius:14px;background:#fff}
+.placeIdentity{display:flex;align-items:center;gap:12px;min-width:0;padding:0;border:0;background:transparent;text-align:left;cursor:pointer}
+.placeIdentity>img,.placeThumb{display:grid;place-items:center;flex:none;width:58px;height:58px;object-fit:cover;border-radius:10px;background:#f1f1f1;color:#777}
+.placeThumb>.icon{width:22px;height:22px}
+.placeIdentity>span:last-child{display:grid;gap:4px;min-width:0}
+.placeIdentity b{overflow:hidden;color:#222;font-size:14px;text-overflow:ellipsis;white-space:nowrap}
+.placeIdentity small{color:#777;font-size:11px}
+.placeIdentity em{overflow:hidden;color:#999;font-size:11px;font-style:normal;text-overflow:ellipsis;white-space:nowrap}
+.placeActions{display:flex;align-items:center;gap:7px;flex:none}
+.placeActions button,.placeActions a{display:grid;place-items:center;min-width:36px;height:36px;padding:0 9px;border:1px solid #e3e3e3;border-radius:9px;background:#fff;color:#333;font-size:11px;cursor:pointer}
+.placeActions a>.icon{width:16px;height:16px}
+.mapSection{overflow:hidden;border:1px solid #e5e5e5;border-radius:15px;background:#fff}
+.mapFrame{position:relative;height:440px;background:#eee}
+.mapCanvas{position:relative;width:100%;height:100%;overflow:hidden;background:#e9e8e4;cursor:grab;touch-action:none}.mapCanvas:active{cursor:grabbing}.tileLayer{position:absolute;top:0;left:0;pointer-events:none}.mapTile{position:absolute;width:256px;height:256px;max-width:none;user-select:none}.tileLayer .placeMarker{pointer-events:auto}
+.centerPin{position:absolute;top:50%;left:50%;z-index:3;width:28px;height:28px;transform:translate(-50%,-90%);border:3px solid #fff;border-radius:50% 50% 50% 4px;background:#111;box-shadow:0 2px 8px #0005;rotate:-45deg;pointer-events:none}
+.centerPin>span{position:absolute;top:7px;left:7px;width:8px;height:8px;border-radius:50%;background:#fff}
+.placeMarker{position:absolute;z-index:2;display:grid;place-items:center;width:24px;height:24px;padding:0;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;background:#555;color:#fff;box-shadow:0 1px 5px #0006;font-size:20px;line-height:12px;cursor:pointer}
+.zoomControls{position:absolute;top:12px;right:12px;z-index:4;display:grid;overflow:hidden;border:1px solid #ddd;border-radius:9px;background:#fff;box-shadow:0 2px 7px #0002}
+.zoomControls button{width:36px;height:36px;border:0;background:#fff;color:#222;font-size:21px;cursor:pointer}.zoomControls button+button{border-top:1px solid #eee}
+.mapHint{position:absolute;top:12px;left:12px;padding:8px 10px;border-radius:8px;background:#fffffff0;color:#555;font-size:11px;box-shadow:0 1px 5px #0002;pointer-events:none}
+.mapAttribution{position:absolute;right:0;bottom:0;padding:3px 6px;border-radius:4px 0 0;background:#ffffffdd;color:#333;font-size:10px;line-height:1.4;text-decoration:none}
+.mapError{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:24px;background:#fff;color:#666;font-size:13px;text-align:center}
+.mapError button{padding:8px 11px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#222;font-size:11px;cursor:pointer}
+.mapFooter{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;color:#777;font-size:11px}
+.mapFooter button{min-height:36px;padding:0 12px;border-radius:9px}
+.mapResultList{margin-top:12px;max-height:360px;overflow:auto}
+.detailBackdrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:#0006}
+.detailCard{position:relative;width:min(100%,420px);overflow:hidden;padding:23px;border:1px solid #e5e5e5;border-radius:18px;background:#fff;box-shadow:0 18px 60px #0003}
+.closeButton{position:absolute;top:10px;right:10px;z-index:1;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:#fff;color:#333;font-size:23px;cursor:pointer}
+.detailImage{display:block;width:calc(100% + 46px);height:180px;margin:-23px -23px 18px;object-fit:cover;background:#eee}
+.detailCategory{color:#888;font-size:11px}
+.detailCard h2{margin:5px 0;font-size:20px}
+.detailCard>p{margin:0;color:#777;font-size:13px;line-height:1.6}
+.detailActions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:20px}
+.detailActions a{display:flex;justify-content:center;align-items:center;gap:7px;min-height:42px;padding:0 10px;border:1px solid #ddd;border-radius:10px;color:#222;font-size:12px;font-weight:600}
+.detailActions a:last-child{border-color:#111;background:#111;color:#fff}
+.detailActions .icon{width:15px;height:15px}
+.postPlaceCard,.composerPlaceAttachment{display:flex;align-items:center;gap:11px;min-width:0;margin:12px 0;padding:11px 12px;border:1px solid #e5e5e5;border-radius:12px;background:#fafafa}
+.postPlaceIcon,.composerPlaceAttachment>span{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:10px;background:#eee;color:#444}
+.postPlaceIcon>.icon{width:20px;height:20px}
+.postPlaceCopy,.composerPlaceAttachment>div{display:grid;gap:4px;min-width:0;flex:1}
+.postPlaceCopy b,.composerPlaceAttachment b{overflow:hidden;color:#222;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.postPlaceCopy small,.composerPlaceAttachment small{overflow:hidden;color:#777;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.osmCredit{font-size:9px!important}
+.inlineRetry{padding:0;border:0;background:none;color:#222;text-decoration:underline;text-underline-offset:2px;font:inherit;cursor:pointer}
+.postPlaceCard>a{display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid #ddd;border-radius:9px;background:#fff;color:#222}
+.postPlaceCard>a>.icon{width:16px;height:16px}
+.composerPlaceAttachment{margin:12px 0 4px;background:#f8f8f8}
+.composerPlaceAttachment>span{font-size:22px}
+.composerPlaceAttachment>button{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:#eee;color:#444;font-size:22px;cursor:pointer}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.searchBox:focus-within,.searchButton:focus-visible,.locationButton:focus-visible,.categoryRow button:focus-visible,.placeIdentity:focus-visible,.placeActions button:focus-visible,.placeActions a:focus-visible,.viewToggle button:focus-visible,.detailActions a:focus-visible,.mapFooter button:focus-visible{outline:3px solid #999;outline-offset:2px}
+@media(max-width:760px){.searchPanel{grid-template-columns:1fr auto;gap:8px;padding:11px;border-radius:13px}.searchBox{grid-column:1/-1}.searchButton{grid-column:2;grid-row:2}.locationButton{grid-column:1;grid-row:2;justify-self:start}.filterLabel{grid-column:1/-1;justify-content:flex-end}.resultsToolbar{margin-top:20px}.mapFrame{height:360px}.placeIdentity>img,.placeThumb{width:50px;height:50px}.placeActions button{display:none}}
+@media(max-width:420px){.placeCard{padding:9px}.placeIdentity{gap:8px}.placeIdentity b{max-width:180px;font-size:13px}.placeIdentity em{max-width:190px}.mapFrame{height:320px}.detailCard{padding:18px}.detailImage{width:calc(100% + 36px);margin:-18px -18px 15px}}
