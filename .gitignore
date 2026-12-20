@@ -40,6 +40,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Local Cloudflare Tunnel credentials and configuration
+.cloudflared/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
