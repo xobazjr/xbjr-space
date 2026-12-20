@@ -1,0 +1,30 @@
+.page{position:relative;height:100dvh;min-height:0;padding:0;overflow:hidden;background:#fff;color:#111}
+.feedHeader{position:absolute;z-index:4;top:max(14px,env(safe-area-inset-top));left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.feedHeader>a,.feedHeader>button{pointer-events:auto}
+.feedHeader>a{color:#111;font-size:17px;font-weight:750;letter-spacing:.2px}
+.feedHeader>a span{font-size:10px;letter-spacing:1.5px;color:#777}
+.feedHeader .uploadTrigger{border-color:#111;background:#111;color:#fff}
+.feedHeader .uploadTrigger:hover{background:#333}
+.feedHeader .uploadBackdrop{pointer-events:auto}
+.feed{position:absolute;inset:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:none;background:#fff}
+.feed::-webkit-scrollbar{display:none}
+.slide{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#fff}
+.videoFrame{position:relative;width:min(100%,calc(100dvh * .5625));height:100%;aspect-ratio:9/16;overflow:hidden;background:#fff;color:#fff}
+.videoFrame>video{display:block;width:100%;height:100%;object-fit:contain;background:#fff;cursor:pointer}
+.videoShade{position:absolute;inset:28% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.68));pointer-events:none}
+.clipCaption{position:absolute;z-index:1;left:18px;right:68px;bottom:max(28px,env(safe-area-inset-bottom));color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.45);pointer-events:none}
+.clipCaption b{font-size:14px;font-weight:700}
+.clipCaption p{margin:7px 0 0;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.clipActions{position:absolute;z-index:2;right:12px;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:14px}
+.clipActions button{display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(15,15,15,.48);color:#fff;backdrop-filter:blur(8px);cursor:pointer}
+.clipActions button:hover{background:rgba(70,70,70,.7)}
+.clipActions .icon{width:21px;height:21px}
+.pauseGlyph{font-size:20px;font-weight:700;line-height:1}
+.swipeHint{position:absolute;z-index:1;top:max(20px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:6px 10px;border:1px solid #e7e7e7;border-radius:18px;background:rgba(255,255,255,.88);color:#555;font-size:10px;pointer-events:none}
+.feedNotice{position:absolute;z-index:5;top:67px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));margin:0;padding:11px 14px;border:1px solid #e5e5e5;border-radius:11px;background:rgba(255,255,255,.96);color:#333;font-size:12px;box-shadow:0 5px 22px rgba(0,0,0,.08)}
+.empty{display:flex;height:100%;min-height:0;flex-direction:column;align-items:center;justify-content:center;padding:85px 24px 24px;color:#111;text-align:center}
+.empty>div{color:#888;font-size:38px}
+.empty h2{font-size:18px}
+.empty p{max-width:390px;color:#777;font-size:12px;line-height:1.7}
+@media(max-width:760px){.page{height:calc(100dvh - 68px)}.videoFrame{width:min(100%,calc((100dvh - 68px) * .5625))}.feedHeader{left:14px;right:14px}.clipCaption{left:14px;right:61px;bottom:20px}.clipActions{right:9px;bottom:20px}.swipeHint{font-size:9px}.feedNotice{top:60px}}
+@media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}}

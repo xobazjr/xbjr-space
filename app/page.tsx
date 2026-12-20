@@ -8,6 +8,7 @@ import { Icon } from "@/src/components/icon";
 import { AppNavigation } from "@/src/components/app-navigation";
 import styles from "./page.module.css";
 import authStyles from "./auth.module.css";
+import { getFriendTagOptions, type FriendTagOption } from "@/src/server/services/post-tags";
 
 export const dynamic = "force-dynamic";
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string; auth?: string; placeData?: string }> }) {
@@ -34,14 +35,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   </main>;
   const unreadCount = user ? await db.notification.count({ where: { recipientId: user.id, readAt: null } }) : 0;
   let posts: PostForCard[] = [];
+  let tagFriends: FriendTagOption[] = [];
   let databaseOffline = false;
   try {
-    posts = await db.post.findMany({ take: 20, orderBy: [{ createdAt: "desc" }, { id: "desc" }], include: { author: { include: { profile: true } }, media: { orderBy: { sortOrder: "asc" } }, place: true, comments: { orderBy: { createdAt: "asc" }, include: { author: { include: { profile: true } } } } } });
+    const records = await db.post.findMany({ where: { media: { none: { kind: "video" } } }, take: 20, orderBy: [{ createdAt: "desc" }, { id: "desc" }], include: { author: { include: { profile: true } }, media: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true, altText: true, kind: true } }, place: true, comments: { orderBy: { createdAt: "asc" }, include: { author: { include: { profile: true } } } }, _count: { select: { likes: true } }, likes: { where: { userId: user.id }, select: { id: true } } } });
+    posts = records.map(({ _count, likes, ...post }) => ({ ...post, likeCount: _count.likes, likedByViewer: likes.length > 0 }));
+    tagFriends = await getFriendTagOptions(user.id);
   } catch { databaseOffline = true; }
   return <AppNavigation active="home" user={user} unread={unreadCount}><main className={styles.shell}>
     <section className={styles.content}>
       {databaseOffline && <div className={styles.databaseNotice} role="alert"><b>ยังเชื่อมต่อฐานข้อมูลไม่ได้</b><span>ตรวจสอบว่า PostgreSQL ทำงานอยู่ แล้วรีสตาร์ตเซิร์ฟเวอร์ · ค่าเชื่อมต่อ: localhost:5433</span></div>}
-      <PostComposer name={user.profile?.name ?? user.email} placeData={query.placeData}/>
+      <PostComposer name={user.profile?.name ?? user.email} placeData={query.placeData} friends={tagFriends}/>
       <div className={styles.feedHead}><h2>ล่าสุด</h2><span>{posts.length} โพสต์</span></div>
       <div className={styles.feed}>{posts.map(post => <PostCard key={post.id} post={post} currentUserId={user?.id ?? null} />)}{posts.length === 0 && !databaseOffline && <div className={styles.empty}><div className={styles.emptyIcon}><Icon name="spark"/></div><h2>เริ่มต้นบทสนทนา</h2><p>โพสต์แรกของคุณจะเป็นจุดเริ่มต้นของชุมชนนี้</p></div>}</div>
     </section>

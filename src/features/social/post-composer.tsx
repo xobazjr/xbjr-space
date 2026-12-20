@@ -8,11 +8,13 @@ import { MAX_IMAGE_BYTES, MAX_POST_IMAGES } from "@/src/lib/limits";
 import type { PlaceResult } from "@/src/features/places/types";
 import placeStyles from "@/src/features/places/places.module.css";
 import styles from "@/app/page.module.css";
+import { FriendTagPicker } from "./friend-tag-picker";
+import type { FriendTagOption } from "@/src/server/services/post-tags";
 
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 type PreviewImage = { id: string; file: File; url: string; alt: string };
 
-export function PostComposer({ name, placeData: initialPlaceData }: { name: string; placeData?: string }) {
+export function PostComposer({ name, placeData: initialPlaceData, friends }: { name: string; placeData?: string; friends: FriendTagOption[] }) {
   const [images, setImages] = useState<PreviewImage[]>([]);
   const [placeData, setPlaceData] = useState(initialPlaceData ?? "");
   const [fileError, setFileError] = useState("");
@@ -72,7 +74,7 @@ export function PostComposer({ name, placeData: initialPlaceData }: { name: stri
     {placeData && <ComposerPlaceAttachment placeData={placeData} onRemove={() => setPlaceData("")}/>}
     {images.length > 0 && <div className="postPreviewGrid" aria-label={`รูปที่เลือก ${images.length} จาก ${MAX_POST_IMAGES} รูป`}>{images.map((image, index) => <div className="postPreviewItem" key={image.id}><div className="postPreviewImageWrap"><img className="postPreviewImage" src={image.url} alt={image.alt || `ตัวอย่างรูปที่ ${index + 1}: ${image.file.name}`}/><button type="button" className="postPreviewRemove" onClick={() => removeImage(image.id)} aria-label={`เอารูปที่ ${index + 1} ออก`}>×</button></div><input className="postPreviewAlt" name="altText" value={image.alt} onChange={event => updateAlt(image.id, event.currentTarget.value)} placeholder={`คำอธิบายรูป ${index + 1}`} maxLength={200}/><span className="postPreviewSize">{(image.file.size / 1024).toFixed(0)} KB</span></div>)}</div>}
     {fileError && <p className="postImageError" role="alert">{fileError}</p>}
-    <div className={styles.composerBottom}><label className={styles.fileButton} htmlFor="image"><Icon name="image"/> <span>{images.length ? `เพิ่มรูป (${images.length}/${MAX_POST_IMAGES})` : "เพิ่มรูป"}</span><input ref={inputRef} id="image" name="image" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => chooseFiles(event.currentTarget.files)}/></label><SubmitButton disabled={Boolean(fileError)}/></div>
+    <div className={styles.composerBottom}><label className={styles.fileButton} htmlFor="image"><Icon name="image"/> <span>{images.length ? `เพิ่มรูป (${images.length}/${MAX_POST_IMAGES})` : "เพิ่มรูป"}</span><input ref={inputRef} id="image" name="image" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => chooseFiles(event.currentTarget.files)}/></label><FriendTagPicker friends={friends}/><SubmitButton disabled={Boolean(fileError)}/></div>
     <p className={styles.hint}>เพิ่มได้สูงสุด {MAX_POST_IMAGES} รูป · รูปละไม่เกิน 8 MB · JPEG, PNG, WebP หรือ GIF</p>
   </form>;
 }

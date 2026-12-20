@@ -1,19 +1,30 @@
-import Link from "next/link";
 import { db } from "@/src/lib/db";
 import styles from "./shorts.module.css";
+import viewerStyles from "./shorts-viewer.module.css";
 import { Icon } from "@/src/components/icon";
 import { requireUser } from "@/src/lib/auth";
 import { AppNavigation } from "@/src/components/app-navigation";
-import { PageHeader } from "@/src/components/page-header";
+import { ShortsUpload } from "@/src/features/shorts/shorts-upload";
+import { ShortsFeed } from "@/src/features/shorts/shorts-feed";
+import { getFriendTagOptions } from "@/src/server/services/post-tags";
 export const dynamic = "force-dynamic";
-type ShortVideo = { id: string; url: string; altText: string; post: { body: string; author: { email: string; profile: { name: string } | null } } };
-export default async function Shorts() {
+type ShortVideo = { id: string; url: string; altText: string; post: { id: string; body: string; author: { email: string; profile: { name: string } | null }; likeCount: number; likedByViewer: boolean } };
+export default async function Shorts({ searchParams }: { searchParams: Promise<{ error?: string; posted?: string }> }) {
   const user = await requireUser();
+  const query = await searchParams;
   const unread = await db.notification.count({ where: { recipientId: user.id, readAt: null } });
+  const tagFriends = await getFriendTagOptions(user.id);
   let videos: ShortVideo[] = [];
   let databaseOffline = false;
   try {
-    videos = await db.mediaAsset.findMany({ where: { kind: "video", status: "ready" }, orderBy: { id: "desc" }, take: 12, include: { post: { include: { author: { include: { profile: true } } } } } });
+    const records = await db.mediaAsset.findMany({ where: { kind: "video", status: "ready" }, orderBy: { id: "desc" }, take: 12, select: { id: true, url: true, altText: true, post: { select: { id: true, body: true, author: { select: { email: true, profile: { select: { name: true } } } }, _count: { select: { likes: true } }, likes: { where: { userId: user.id }, select: { id: true } } } } } });
+    videos = records.map(({ post, ...video }) => ({ ...video, post: { ...post, likeCount: post._count.likes, likedByViewer: post.likes.length > 0 } }));
   } catch { databaseOffline = true; }
-  return <AppNavigation active="shorts" user={user} unread={unread}><main className={`${styles.page} shortsPage`}><PageHeader title="Shorts" meta={`${videos.length} วิดีโอ`}/>{databaseOffline && <p className={styles.offline}>ยังเชื่อมต่อฐานข้อมูลไม่ได้ · ตรวจสอบ PostgreSQL แล้วลองรีสตาร์ตเซิร์ฟเวอร์</p>}{videos.length ? <div className={styles.list}>{videos.map(item => <section className={styles.videoCard} key={item.id}><video src={item.url} controls playsInline preload="metadata" aria-label={item.altText || "วิดีโอสั้น"}/><div className={styles.caption}><b>{item.post.author.profile?.name ?? item.post.author.email}</b><p>{item.altText || item.post.body || "วิดีโอสั้น"}</p><small>คำบรรยาย / เนื้อหาโดยผู้สร้าง</small></div></section>)}</div> : !databaseOffline && <section className={styles.empty}><div><Icon name="play"/></div><h2>Shorts กำลังรอวิดีโอแรก</h2><p>ยังไม่มีวิดีโอพร้อมเล่น เพิ่มวิดีโอผ่านระบบประมวลผลสื่อเมื่อเปิดใช้งานแล้ว</p><Link href="/">กลับไปที่ฟีดหลัก <Icon name="arrow"/></Link></section>}</main></AppNavigation>;
+  return <AppNavigation active="shorts" user={user} unread={unread}><main className={`${viewerStyles.page} shortsPage`}>
+    <header className={viewerStyles.feedHeader}><a href="/" aria-label="XBJR Shorts">XBJR <span>SHORTS</span></a><ShortsUpload friends={tagFriends}/></header>
+    {databaseOffline && <p className={viewerStyles.feedNotice} role="alert">ยังเชื่อมต่อฐานข้อมูลไม่ได้ · ตรวจสอบ PostgreSQL แล้วลองใหม่</p>}
+    {query.error && <p className={viewerStyles.feedNotice} role="alert">{query.error}</p>}
+    {query.posted && <p className={viewerStyles.feedNotice} role="status">โพสต์วิดีโอแล้ว</p>}
+    {videos.length ? <ShortsFeed videos={videos.map(item => ({ id: item.id, postId: item.post.id, url: item.url, altText: item.altText, body: item.post.body, author: item.post.author.profile?.name ?? item.post.author.email, likeCount: item.post.likeCount, likedByViewer: item.post.likedByViewer }))}/> : !databaseOffline && <section className={viewerStyles.empty}><div><Icon name="play"/></div><h2>Shorts กำลังรอวิดีโอแรก</h2><p>โพสต์วิดีโอเพื่อเริ่มดูคลิปแบบปัดขึ้นลง</p></section>}
+  </main></AppNavigation>;
 }

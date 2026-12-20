@@ -9,6 +9,7 @@ import styles from "./places.module.css";
 
 type SearchResponse = { places?: PlaceResult[]; center?: Coordinates; error?: string };
 const radii = [1, 3, 5, 10];
+const PAGE_SIZE = 12;
 
 export function PlacesExplorer() {
   const [query, setQuery] = useState("");
@@ -22,10 +23,14 @@ export function PlacesExplorer() {
   const [error, setError] = useState("");
   const [searchLabel, setSearchLabel] = useState("");
   const [lastSearch, setLastSearch] = useState<{ url: string; label: string } | null>(null);
+  const [page, setPage] = useState(1);
+
+  const pageCount = Math.ceil(places.length / PAGE_SIZE);
+  const visiblePlaces = places.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   async function search(url: string, label: string) {
     setLastSearch({ url, label });
-    setLoading(true); setError(""); setSearchLabel(label);
+    setLoading(true); setError(""); setSearchLabel(label); setPage(1);
     try {
       const response = await fetch(url, { cache: "no-store" });
       const data = await response.json() as SearchResponse;
@@ -101,8 +106,9 @@ export function PlacesExplorer() {
     <div className={styles.resultsToolbar}><h2>{places.length ? `${places.length} สถานที่` : "เริ่มค้นหาสถานที่"}</h2><div className={styles.viewToggle} aria-label="รูปแบบผลการค้นหา"><button type="button" className={view === "list" ? styles.viewActive : ""} onClick={() => setView("list")}><Icon name="grid"/> รายการ</button><button type="button" className={view === "map" ? styles.viewActive : ""} onClick={() => setView("map")}><Icon name="map"/> แผนที่</button></div></div>
     {view === "map" && center && <div className={styles.mapSection}><MapPicker center={center} places={places} onCenterChange={setCenter} onSelectPlace={setSelected}/><div className={styles.mapFooter}><span>เลื่อนหมุดไปยังบริเวณที่ต้องการ</span><button type="button" onClick={searchPinnedArea} disabled={loading}>ค้นหาบริเวณนี้</button></div></div>}
     {!center && !places.length && <div className={styles.empty}><Icon name="map"/><h2>เลือกจุดเริ่มต้นเพื่อสำรวจ</h2><p>ใช้ตำแหน่งปัจจุบัน หรือค้นหาชื่อแลนด์มาร์ก เช่น BTS เอกมัย</p><button type="button" onClick={() => { setCenter({ latitude: 13.736717, longitude: 100.523186 }); setView("map"); }}>ปักหมุดบนแผนที่</button></div>}
-    {view === "list" && places.length > 0 && <div className={styles.placeList}>{places.map(place => <PlaceCard key={`${place.provider}:${place.providerPlaceId}`} place={place} distance={distanceLabel(place.distanceMeters)} onSelect={() => setSelected(place)}/>)}</div>}
-    {view === "map" && places.length > 0 && <div className={styles.mapResultList}>{places.map(place => <PlaceCard key={`${place.provider}:${place.providerPlaceId}`} place={place} distance={distanceLabel(place.distanceMeters)} onSelect={() => setSelected(place)}/>)}</div>}
+    {view === "list" && places.length > 0 && <div className={styles.placeList}>{visiblePlaces.map(place => <PlaceCard key={`${place.provider}:${place.providerPlaceId}`} place={place} distance={distanceLabel(place.distanceMeters)} onSelect={() => setSelected(place)}/>)}</div>}
+    {view === "map" && places.length > 0 && <div className={styles.mapResultList}>{visiblePlaces.map(place => <PlaceCard key={`${place.provider}:${place.providerPlaceId}`} place={place} distance={distanceLabel(place.distanceMeters)} onSelect={() => setSelected(place)}/>)}</div>}
+    {pageCount > 1 && <nav className={styles.pagination} aria-label="เปลี่ยนหน้าผลลัพธ์"><button type="button" onClick={() => setPage(current => Math.max(1, current - 1))} disabled={page === 1}>ย้อนกลับ</button><span>หน้า {page} จาก {pageCount} · {((page - 1) * PAGE_SIZE) + 1}–{Math.min(page * PAGE_SIZE, places.length)} จาก {places.length}</span><button type="button" onClick={() => setPage(current => Math.min(pageCount, current + 1))} disabled={page === pageCount}>ถัดไป</button></nav>}
     {selected && <div className={styles.detailBackdrop} role="presentation" onClick={event => { if (event.target === event.currentTarget) setSelected(null); }}><section className={styles.detailCard} role="dialog" aria-modal="true" aria-labelledby="place-detail-name"><button type="button" className={styles.closeButton} onClick={() => setSelected(null)} aria-label="ปิดรายละเอียด">×</button><span className={styles.detailCategory}>{categoryLabel(selected.category)}</span><h2 id="place-detail-name">{selected.name}</h2><p>{selected.address || "ไม่มีที่อยู่เพิ่มเติม"}</p><div className={styles.detailActions}><a href={selected.mapUrl} target="_blank" rel="noreferrer">เปิดแผนที่ <Icon name="arrow"/></a><Link href={`/?placeData=${encodeURIComponent(JSON.stringify(selected))}`}>แชร์ลงโพสต์ <Icon name="share"/></Link></div></section></div>}
   </section>;
 }

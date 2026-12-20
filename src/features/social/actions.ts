@@ -10,6 +10,7 @@ import { db } from "@/src/lib/db";
 import { clearSession, createSession, requireUser } from "@/src/lib/auth";
 import { MAX_POST_IMAGES, MAX_IMAGE_BYTES } from "@/src/lib/limits";
 import { validatePlace } from "@/src/server/services/places";
+import { readTaggedUserIds, validateFriendTagIds } from "@/src/server/services/post-tags";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 const fail = (message: string, route = "/"): never => redirect(`${route}?error=${encodeURIComponent(message)}`);
@@ -35,6 +36,9 @@ export async function signOut() { await clearSession(); revalidatePath("/"); red
 
 export async function createPost(form: FormData) {
   const user = await requireUser(); const body = text(form, "body"), placeData = text(form, "placeData");
+  const candidateTags = readTaggedUserIds(form);
+  const taggedUserIds = await validateFriendTagIds(user.id, candidateTags);
+  if (!taggedUserIds) return fail("แท็กได้เฉพาะเพื่อน และไม่เกิน 20 คน กรุณาตรวจสอบรายชื่อแล้วลองใหม่");
   const files = form.getAll("image").filter((item): item is File => item instanceof File && item.size > 0);
   if (!body && files.length === 0 && !placeData) fail("เขียนข้อความ เลือกรูป หรือแนบสถานที่ก่อนโพสต์");
   if (body.length > 2000) fail("ข้อความยาวเกิน 2,000 ตัวอักษร");
@@ -45,14 +49,14 @@ export async function createPost(form: FormData) {
     if (file.size > MAX_IMAGE_BYTES) fail("รูปแต่ละไฟล์ต้องมีขนาดไม่เกิน 8 MB");
     if (!allowed.has(file.type)) fail("รองรับเฉพาะ JPEG, PNG, WebP หรือ GIF");
   }
-  let media: { url: string; mimeType: string; sizeBytes: number; altText: string; kind: string; sortOrder: number }[] = [];
+  let media: { url: string; mimeType: string; sizeBytes: bigint; altText: string; kind: string; sortOrder: number }[] = [];
   if (files.length) {
     const dir = path.join(process.cwd(), "public", "uploads"); await mkdir(dir, { recursive: true });
     const altTexts = form.getAll("altText").map(value => String(value).trim().slice(0, 200));
     media = await Promise.all(files.map(async (file, index) => {
       const ext = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1]; const filename = `${randomUUID()}.${ext}`;
       await writeFile(path.join(dir, filename), Buffer.from(await file.arrayBuffer()));
-      return { url: `/uploads/${filename}`, mimeType: file.type, sizeBytes: file.size, altText: altTexts[index] ?? "", kind: "image", sortOrder: index };
+      return { url: `/uploads/${filename}`, mimeType: file.type, sizeBytes: BigInt(file.size), altText: altTexts[index] ?? "", kind: "image", sortOrder: index };
     }));
   }
   let place = null;
@@ -62,9 +66,10 @@ export async function createPost(form: FormData) {
   }
   await db.$transaction(async tx => {
     const savedPlace = place ? await tx.place.upsert({ where: { provider_providerPlaceId: { provider: place.provider, providerPlaceId: place.providerPlaceId } }, create: { provider: place.provider, providerPlaceId: place.providerPlaceId, name: place.name, category: place.category, address: place.address, latitude: place.latitude, longitude: place.longitude }, update: { name: place.name, category: place.category, address: place.address, latitude: place.latitude, longitude: place.longitude } }) : null;
-    await tx.post.create({ data: { authorId: user.id, body, ...(savedPlace ? { placeId: savedPlace.id } : {}), ...(media.length ? { media: { create: media } } : {}) } });
+    const post = await tx.post.create({ data: { authorId: user.id, body, ...(savedPlace ? { placeId: savedPlace.id } : {}), ...(media.length ? { media: { create: media } } : {}) } });
+    if (taggedUserIds.length) await tx.notification.createMany({ data: taggedUserIds.map(recipientId => ({ recipientId, actorId: user.id, postId: post.id, type: "POST_TAG" })) });
   });
-  revalidatePath("/");
+  revalidatePath("/"); revalidatePath("/notifications");
 }
 export async function editPost(form: FormData) {
   const user = await requireUser(), id = text(form, "postId"), body = text(form, "body");
@@ -76,10 +81,36 @@ export async function deletePost(form: FormData) {
   const user = await requireUser(); await db.post.deleteMany({ where: { id: text(form, "postId"), authorId: user.id } }); revalidatePath("/");
 }
 export async function addComment(form: FormData) {
-  const user = await requireUser(), postId = text(form, "postId"), body = text(form, "body");
+  const user = await requireUser(), postId = text(form, "postId"), parentId = text(form, "parentId"), body = text(form, "body");
   if (!body || body.length > 1000) fail("ความคิดเห็นต้องมี 1–1,000 ตัวอักษร");
-  await db.comment.create({ data: { postId, authorId: user.id, body } }); revalidatePath("/", "layout");
+  if (parentId) {
+    const parent = await db.comment.findFirst({ where: { id: parentId, postId }, select: { id: true } });
+    if (!parent) fail("ไม่พบความคิดเห็นที่ต้องการตอบกลับ");
+  }
+  await db.comment.create({ data: { postId, parentId: parentId || null, authorId: user.id, body } }); revalidatePath("/", "layout");
 }
+
+export async function togglePostLike(postId: string) {
+  const user = await requireUser();
+  const result = await db.$transaction(async tx => {
+    const post = await tx.post.findUnique({ where: { id: postId }, select: { authorId: true, author: { select: { profile: { select: { handle: true } } } } } });
+    if (!post) return null;
+    const existing = await tx.postLike.findUnique({ where: { userId_postId: { userId: user.id, postId } }, select: { id: true } });
+    if (existing) {
+      await tx.postLike.delete({ where: { id: existing.id } });
+      return { liked: false, count: await tx.postLike.count({ where: { postId } }), authorId: post.authorId, authorHandle: post.author.profile?.handle ?? null };
+    }
+    await tx.postLike.create({ data: { userId: user.id, postId } });
+    if (post.authorId !== user.id) await tx.notification.create({ data: { recipientId: post.authorId, actorId: user.id, postId, type: "POST_LIKE" } });
+    return { liked: true, count: await tx.postLike.count({ where: { postId } }), authorId: post.authorId, authorHandle: post.author.profile?.handle ?? null };
+  });
+  if (!result) return { liked: false, count: 0 };
+  revalidatePath("/"); revalidatePath("/shorts"); revalidatePath("/notifications");
+  if (result.authorHandle) revalidatePath(`/u/${result.authorHandle}`);
+  if (user.profile?.handle) revalidatePath(`/u/${user.profile.handle}`);
+  return { liked: result.liked, count: result.count };
+}
+
 export async function updateProfile(form: FormData) {
   const user = await requireUser(), name = text(form, "name"), bio = text(form, "bio");
   const submittedHandle = text(form, "handle").toLowerCase();

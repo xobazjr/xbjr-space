@@ -1,19 +1,24 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { addComment, deletePost, editPost } from "./actions";
+import { deletePost, editPost } from "./actions";
 import { Icon } from "@/src/components/icon";
 import { PlacePostCard } from "@/src/features/places/place-post-card";
 import styles from "@/app/page.module.css";
-export type PostForCard = { id: string; body: string; createdAt: Date; updatedAt: Date; authorId: string; author: { profile: { name: string; handle: string } | null; email: string }; media: { id: string; url: string; altText: string }[]; place: { provider: string; providerPlaceId: string; name: string; category: string; address: string; latitude: number; longitude: number } | null; comments: { id: string; body: string; createdAt: Date; author: { profile: { name: string } | null; email: string } }[] };
-export function PostCard({ post, currentUserId }: { post: PostForCard; currentUserId: string | null }) {
+import { CommentsThread, type CommentRecord } from "./comments-thread";
+import { LikeButton } from "./like-button";
+export type PostForCard = { id: string; body: string; createdAt: Date; updatedAt: Date; authorId: string; author: { profile: { name: string; handle: string } | null; email: string }; media: { id: string; url: string; altText: string; kind: string }[]; place: { provider: string; providerPlaceId: string; name: string; category: string; address: string; latitude: number; longitude: number } | null; comments: CommentRecord[]; likeCount: number; likedByViewer: boolean };
+export function PostCard({ post, currentUserId, onUnlike, showVideo = false }: { post: PostForCard; currentUserId: string | null; onUnlike?: () => void; showVideo?: boolean }) {
   const [open, setOpen] = useState(false), [editing, setEditing] = useState(false);
   const name = post.author.profile?.name ?? post.author.email;
-  return <article className={styles.post}><header className={styles.postHead}><span className={styles.avatar}>{name.slice(0,1).toUpperCase()}</span><div className={styles.author}><b>{name}</b><small>@{post.author.profile?.handle ?? "member"} · {new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short" }).format(post.createdAt)}{post.updatedAt > post.createdAt && " · แก้ไขแล้ว"}</small></div>{currentUserId === post.authorId && <details className={styles.postMenu}><summary aria-label="ตัวเลือกโพสต์"><Icon name="more"/></summary><div><button onClick={() => setEditing(!editing)}>แก้ไขโพสต์</button><form action={deletePost}><input type="hidden" name="postId" value={post.id}/><button>ลบโพสต์</button></form></div></details>}</header>
+  const images = post.media.filter(media => media.kind === "image");
+  const videos = post.media.filter(media => media.kind === "video");
+  return <article id={`post-${post.id}`} className={styles.post}><header className={styles.postHead}><span className={styles.avatar}>{name.slice(0,1).toUpperCase()}</span><div className={styles.author}><b>{name}</b><small>@{post.author.profile?.handle ?? "member"} · {new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short" }).format(post.createdAt)}{post.updatedAt > post.createdAt && " · แก้ไขแล้ว"}</small></div>{currentUserId === post.authorId && <details className={styles.postMenu}><summary aria-label="ตัวเลือกโพสต์"><Icon name="more"/></summary><div><button onClick={() => setEditing(!editing)}>แก้ไขโพสต์</button><form action={deletePost}><input type="hidden" name="postId" value={post.id}/><button>ลบโพสต์</button></form></div></details>}</header>
     {editing ? <form action={editPost} className={styles.editForm}><input type="hidden" name="postId" value={post.id}/><textarea name="body" defaultValue={post.body} maxLength={2000} required/><div><button type="button" className={styles.textButton} onClick={() => setEditing(false)}>ยกเลิก</button><button className={styles.primaryButton}>บันทึก</button></div></form> : post.body && <p className={styles.postBody}>{post.body}</p>}
     {post.place && <PlacePostCard place={post.place}/>}
-    {post.media.length > 0 && <ImageCarousel images={post.media}/>}
-    <div className={styles.postActions}><button onClick={() => setOpen(!open)} aria-expanded={open}><Icon name="comment"/> <span>{post.comments.length} ความคิดเห็น</span></button><button onClick={() => navigator.clipboard?.writeText(window.location.href + `#${post.id}`)}><Icon name="share"/> <span>แชร์</span></button></div>
-    {open && <div className={styles.comments} id={post.id}>{post.comments.map(c => <div className={styles.comment} key={c.id}><span className={styles.avatar}>{(c.author.profile?.name ?? c.author.email).slice(0,1).toUpperCase()}</span><p><b>{c.author.profile?.name ?? c.author.email}</b>{c.body}</p></div>)}{currentUserId ? <form action={addComment} className={styles.commentForm}><input type="hidden" name="postId" value={post.id}/><input name="body" placeholder="เขียนความคิดเห็น…" maxLength={1000} required aria-label="เขียนความคิดเห็น"/><button aria-label="ส่งความคิดเห็น" style={{ display: "grid", placeItems: "center", padding: 0, lineHeight: 1 }}><Icon name="arrow"/></button></form> : <p className={styles.commentLogin}>เข้าสู่ระบบเพื่อแสดงความคิดเห็น</p>}</div>}
+    {images.length > 0 && <ImageCarousel images={images}/>}
+    {showVideo && videos.map(video => <video key={video.id} src={video.url} controls playsInline preload="metadata" aria-label={video.altText || post.body || "วิดีโอ"} style={{ display: "block", width: "100%", maxHeight: 560, marginTop: 13, borderRadius: 13, background: "#111", objectFit: "contain" }}/>) }
+    <div className={styles.postActions}><button onClick={() => setOpen(!open)} aria-expanded={open}><Icon name="comment"/> <span>{post.comments.length} ความคิดเห็น</span></button><LikeButton postId={post.id} initialCount={post.likeCount} initialLiked={post.likedByViewer} onUnlike={onUnlike}/><button onClick={() => navigator.clipboard?.writeText(window.location.href + `#post-${post.id}`)}><Icon name="share"/> <span>แชร์</span></button></div>
+    {open && <div className={styles.comments} id={post.id}><CommentsThread postId={post.id} comments={post.comments} currentUserId={currentUserId}/></div>}
   </article>;
 }
 

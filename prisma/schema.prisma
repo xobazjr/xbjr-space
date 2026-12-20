@@ -15,6 +15,7 @@ model User {
   profile               Profile?
   posts                 Post[]
   comments              Comment[]
+  likes                 PostLike[]
   sessions              Session[]
   followers             Follow[]        @relation("Followee")
   following             Follow[]        @relation("Follower")
@@ -78,6 +79,8 @@ enum NotificationType {
   FOLLOW
   FRIEND_REQUEST
   FRIEND_ACCEPTED
+  POST_TAG
+  POST_LIKE
 }
 
 model Notification {
@@ -85,12 +88,14 @@ model Notification {
   recipientId     String
   actorId         String
   friendRequestId String?
+  postId          String?
   type            NotificationType
   readAt          DateTime?
   createdAt       DateTime         @default(now())
   recipient       User             @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
   actor           User             @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
   friendRequest   FriendRequest?   @relation(fields: [friendRequestId], references: [id], onDelete: SetNull)
+  post            Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([recipientId, readAt, createdAt(sort: Desc)])
 }
@@ -125,6 +130,8 @@ model Post {
   place     Place?       @relation(fields: [placeId], references: [id], onDelete: SetNull)
   comments  Comment[]
   media     MediaAsset[]
+  notifications Notification[]
+  likes     PostLike[]
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@index([placeId])
@@ -149,12 +156,29 @@ model Comment {
   id        String   @id @default(cuid())
   postId    String
   authorId  String
+  parentId  String?
   body      String   @db.VarChar(1000)
   createdAt DateTime @default(now())
   post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent    Comment? @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
 
   @@index([postId, createdAt])
+  @@index([parentId, createdAt])
+}
+
+model PostLike {
+  id        String   @id @default(cuid())
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([postId, createdAt(sort: Desc)])
 }
 
 model MediaAsset {
@@ -164,7 +188,7 @@ model MediaAsset {
   url       String
   altText   String @default("")
   mimeType  String
-  sizeBytes Int
+  sizeBytes BigInt
   width     Int?
   height    Int?
   duration  Int?
