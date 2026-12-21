@@ -9,7 +9,7 @@
 .locationButton{display:flex;align-items:center;gap:7px;border-color:#dedede;background:#fff;color:#222}
 .locationButton>.icon{width:17px;height:17px}
 .filterLabel{display:flex;align-items:center;gap:7px;color:#777;font-size:12px;white-space:nowrap}
-.filterLabel select{height:40px;padding:0 9px;border:1px solid #dedede;border-radius:10px;background:#fff;color:#222;font-size:13px}
+.filterLabel select{height:40px;min-width:84px;padding:0 28px 0 11px;appearance:none;border:1px solid #dedede;border-radius:10px;background-color:#fff;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:14px;color:#222;font-size:13px;cursor:pointer}
 .categoryRow{display:flex;gap:8px;overflow-x:auto;padding:16px 1px 3px;scrollbar-width:none}
 .categoryRow::-webkit-scrollbar{display:none}
 .categoryRow button{flex:none;padding:8px 13px;border:1px solid #e3e3e3;border-radius:20px;background:#fff;color:#666;font-size:12px;cursor:pointer}

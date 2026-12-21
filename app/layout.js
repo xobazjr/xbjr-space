@@ -1,6 +1,8 @@
 import "./globals.css";
 import "./scale.css";
 import "./profile.css";
+import "./profile-shorts-light.css";
+import "./profile-cover.css";
 import "./profile-extra.css";
 import "./profile-panel.css";
 import "./image-lightbox.css";
@@ -14,6 +16,11 @@ import "./page-header-spacing.css";
 export const metadata = {
   title: "XBJR Space — พื้นที่แบ่งปันเรื่องราว",
   description: "ฟีดโซเชียลเรียบง่ายสำหรับเรื่องราวของคุณ",
+  icons: {
+    icon: "/xobazjr.jpg",
+    shortcut: "/xobazjr.jpg",
+    apple: "/xobazjr.jpg",
+  },
 };
 
 export default function RootLayout({ children }) {

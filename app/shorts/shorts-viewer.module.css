@@ -26,5 +26,5 @@
 .empty>div{color:#888;font-size:38px}
 .empty h2{font-size:18px}
 .empty p{max-width:390px;color:#777;font-size:12px;line-height:1.7}
-@media(max-width:760px){.page{height:calc(100dvh - 68px)}.videoFrame{width:min(100%,calc((100dvh - 68px) * .5625))}.feedHeader{left:14px;right:14px}.clipCaption{left:14px;right:61px;bottom:20px}.clipActions{right:9px;bottom:20px}.swipeHint{font-size:9px}.feedNotice{top:60px}}
+@media(max-width:760px){.page{height:calc(100dvh - 68px)}.videoFrame{width:min(100%,calc((100dvh - 68px) * .5625))}.feedHeader{left:14px;right:14px}.feedHeader>a,.swipeHint{display:none}.clipCaption{left:14px;right:61px;bottom:20px}.clipActions{right:9px;bottom:20px}.feedNotice{top:60px}}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}}

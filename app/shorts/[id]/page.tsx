@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/src/lib/auth";
 import { db } from "@/src/lib/db";
-import { ShortsViewer, type ViewerShort } from "@/src/features/profile/shorts-viewer";
+import { ShortsFeed, type ShortsFeedItem } from "@/src/features/shorts/shorts-feed";
 import { AppNavigation } from "@/src/components/app-navigation";
+import { Icon } from "@/src/components/icon";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 export default async function ShortViewerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
@@ -11,15 +13,10 @@ export default async function ShortViewerPage({ params, searchParams }: { params
   const records = await db.mediaAsset.findMany({
     where: { kind: "video", status: "ready" },
     orderBy: [{ post: { createdAt: "desc" } }, { sortOrder: "asc" }], take: 60,
-    select: { id: true, url: true, altText: true, post: { select: {
-      id: true, body: true, authorId: true,
-      author: { select: { email: true, profile: { select: { name: true, handle: true } } } },
-      comments: { orderBy: { createdAt: "asc" }, take: 20, select: { id: true, parentId: true, body: true, createdAt: true, author: { select: { email: true, profile: { select: { name: true } } } } } },
-      _count: { select: { likes: true } },
-      likes: { where: { userId: viewer.id }, select: { id: true } },
-    } } },
+    select: { id: true, url: true, altText: true, post: { select: { id: true, body: true, author: { select: { email: true, profile: { select: { name: true } } } }, _count: { select: { likes: true } }, likes: { where: { userId: viewer.id }, select: { id: true } } } } },
   });
-  const items = records.map(({ post, ...item }) => ({ ...item, post: { ...post, likeCount: post._count.likes, likedByViewer: post.likes.length > 0 } }));
-  if (!items.some(item => item.id === id)) notFound();
-  return <AppNavigation active="shorts" user={viewer} unread={unread}><ShortsViewer shorts={items as ViewerShort[]} initialId={id} returnTo={query.from?.startsWith("/") ? query.from : "/shorts"} currentUserId={viewer?.id ?? null}/></AppNavigation>;
+  if (!records.some(item => item.id === id)) notFound();
+  const videos: ShortsFeedItem[] = records.map(({ post, ...video }) => ({ id: video.id, postId: post.id, url: video.url, altText: video.altText, body: post.body, author: post.author.profile?.name ?? post.author.email, likeCount: post._count.likes, likedByViewer: post.likes.length > 0 }));
+  const returnTo = query.from?.startsWith("/") && !query.from.startsWith("//") ? query.from : "/shorts";
+  return <AppNavigation active="shorts" user={viewer} unread={unread}><main className="shortsViewer"><Link className="viewerBack" href={returnTo} aria-label="กลับไปหน้าก่อนหน้า"><Icon name="back"/></Link><ShortsFeed videos={videos} initialId={id}/></main></AppNavigation>;
 }

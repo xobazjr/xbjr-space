@@ -16,12 +16,19 @@ export type ShortsFeedItem = {
   likedByViewer: boolean;
 };
 
-export function ShortsFeed({ videos }: { videos: ShortsFeedItem[] }) {
+export function ShortsFeed({ videos, initialId }: { videos: ShortsFeedItem[]; initialId?: string }) {
   const feedRef = useRef<HTMLDivElement>(null);
   const videoRefs = useRef<Array<HTMLVideoElement | null>>([]);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const startIndex = initialId ? Math.max(0, videos.findIndex(video => video.id === initialId)) : 0;
+  const [activeIndex, setActiveIndex] = useState(startIndex);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(true);
+  const [copiedClipId, setCopiedClipId] = useState("");
+
+  useEffect(() => {
+    const root = feedRef.current;
+    if (root && startIndex > 0) root.scrollTo({ top: startIndex * root.clientHeight });
+  }, [startIndex]);
 
   useEffect(() => {
     const root = feedRef.current;
@@ -59,6 +66,19 @@ export function ShortsFeed({ videos }: { videos: ShortsFeedItem[] }) {
     }
   }
 
+  async function shareClip(item: ShortsFeedItem) {
+    const permalink = new URL(`/shorts/${item.id}`, window.location.origin).toString();
+    if (navigator.share) {
+      try { await navigator.share({ title: `XBJR Shorts · ${item.author}`, url: permalink }); return; }
+      catch (error) { if (error instanceof DOMException && error.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(permalink);
+      setCopiedClipId(item.id);
+      window.setTimeout(() => setCopiedClipId(current => current === item.id ? "" : current), 2000);
+    } catch { window.location.assign(permalink); }
+  }
+
   return <div className={styles.feed} ref={feedRef} aria-label="ฟีดวิดีโอ Shorts">
     {videos.map((item, index) => <section className={styles.slide} data-short-slide data-index={index} key={item.id}>
       <div className={styles.videoFrame}>
@@ -68,7 +88,7 @@ export function ShortsFeed({ videos }: { videos: ShortsFeedItem[] }) {
           playsInline
           loop
           muted
-          preload={index === 0 ? "auto" : "metadata"}
+          preload={index === startIndex ? "auto" : "metadata"}
           aria-label={item.altText || item.body || "วิดีโอสั้น"}
           onClick={togglePlayback}
         />
@@ -78,6 +98,7 @@ export function ShortsFeed({ videos }: { videos: ShortsFeedItem[] }) {
           <LikeButton postId={item.postId} initialCount={item.likeCount} initialLiked={item.likedByViewer} compact/>
           <button type="button" onClick={togglePlayback} aria-label={playing ? "หยุดวิดีโอ" : "เล่นวิดีโอ"}>{playing ? <span className={styles.pauseGlyph}>Ⅱ</span> : <Icon name="play"/>}</button>
           <button type="button" onClick={() => setMuted(value => !value)} aria-label={muted ? "เปิดเสียง" : "ปิดเสียง"}><Icon name={muted ? "mute" : "volume"}/></button>
+          <button type="button" onClick={() => shareClip(item)} aria-label={copiedClipId === item.id ? "คัดลอกลิงก์แล้ว" : "แชร์วิดีโอ"}><Icon name={copiedClipId === item.id ? "check" : "share"}/></button>
         </div>
       </div>
       <span className={styles.swipeHint} aria-hidden="true">ปัดขึ้นเพื่อดูคลิปถัดไป</span>

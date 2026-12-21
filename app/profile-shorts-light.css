@@ -1,0 +1,4 @@
+.shortsViewer{background:#fff!important;color:#111!important}
+.shortsViewer .viewerSlide video{background:#fff!important}
+.shortsViewer .viewerBack,.shortsViewer .viewerPosition{border:1px solid #e3e3e3;background:rgba(255,255,255,.9)!important;color:#111!important}
+.shortsViewer .viewerBack .icon{transform:translateX(-2px)}

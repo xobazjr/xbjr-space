@@ -16,6 +16,7 @@ model User {
   posts                 Post[]
   comments              Comment[]
   likes                 PostLike[]
+  albums                Album[]
   sessions              Session[]
   followers             Follow[]        @relation("Followee")
   following             Follow[]        @relation("Follower")
@@ -107,6 +108,7 @@ model Profile {
   handle    String  @unique
   bio       String  @default("")
   avatarUrl String?
+  coverUrl  String?
   user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
@@ -130,6 +132,7 @@ model Post {
   place     Place?       @relation(fields: [placeId], references: [id], onDelete: SetNull)
   comments  Comment[]
   media     MediaAsset[]
+  albumItems AlbumItem[]
   notifications Notification[]
   likes     PostLike[]
 
@@ -197,4 +200,29 @@ model MediaAsset {
   post      Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([postId, sortOrder])
+}
+
+model Album {
+  id        String      @id @default(cuid())
+  ownerId   String
+  name      String      @db.VarChar(60)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  owner     User        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  items     AlbumItem[]
+
+  @@index([ownerId, createdAt(sort: Desc)])
+}
+
+model AlbumItem {
+  id        String   @id @default(cuid())
+  albumId   String
+  postId    String
+  sortOrder Int      @default(0)
+  addedAt   DateTime @default(now())
+  album     Album    @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([albumId, postId])
+  @@index([albumId, sortOrder, addedAt])
 }

@@ -116,21 +116,32 @@ export async function updateProfile(form: FormData) {
   const submittedHandle = text(form, "handle").toLowerCase();
   const handle = submittedHandle || user.profile?.handle || "";
   const avatar = form.get("avatar");
+  const cover = form.get("cover");
   const backTo = `/u/${user.profile?.handle ?? ""}`;
   if (name.length < 2 || name.length > 60 || bio.length > 160) redirect(`${backTo}?error=${encodeURIComponent("ตรวจสอบชื่อและประวัติ (สูงสุด 160 ตัวอักษร)")}`);
   if (!/^[a-z0-9_]{3,32}$/.test(handle)) redirect(`${backTo}?error=${encodeURIComponent("ชื่อผู้ใช้ต้องมี 3–32 ตัว เป็น a-z, 0-9 หรือ _")}`);
   const duplicate = await db.profile.findFirst({ where: { handle, userId: { not: user.id } } });
   if (duplicate) redirect(`${backTo}?error=${encodeURIComponent("ชื่อผู้ใช้นี้ถูกใช้แล้ว")}`);
+  const acceptedProfileImages = new Set(["image/jpeg", "image/png", "image/webp"]);
+  if (cover instanceof File && cover.size > 0 && (!acceptedProfileImages.has(cover.type) || cover.size > MAX_IMAGE_BYTES)) redirect(`${backTo}?error=${encodeURIComponent("หน้าปกต้องเป็น JPEG, PNG หรือ WebP ขนาดไม่เกิน 8 MB")}`);
   let avatarUrl = user.profile?.avatarUrl;
+  let coverUrl = user.profile?.coverUrl;
   if (avatar instanceof File && avatar.size > 0) {
-    if (!new Set(["image/jpeg", "image/png", "image/webp"]).has(avatar.type) || avatar.size > MAX_IMAGE_BYTES) redirect(`${backTo}?error=${encodeURIComponent("รูปโปรไฟล์ต้องเป็น JPEG, PNG หรือ WebP ขนาดไม่เกิน 8 MB")}`);
+    if (!acceptedProfileImages.has(avatar.type) || avatar.size > MAX_IMAGE_BYTES) redirect(`${backTo}?error=${encodeURIComponent("รูปโปรไฟล์ต้องเป็น JPEG, PNG หรือ WebP ขนาดไม่เกิน 8 MB")}`);
     const ext = avatar.type === "image/jpeg" ? "jpg" : avatar.type.split("/")[1];
     const filename = `avatar-${user.id}-${randomUUID()}.${ext}`;
     const dir = path.join(process.cwd(), "public", "uploads"); await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, filename), Buffer.from(await avatar.arrayBuffer()));
     avatarUrl = `/uploads/${filename}`;
   }
-  await db.profile.update({ where: { userId: user.id }, data: { name, handle, bio, avatarUrl } });
+  if (cover instanceof File && cover.size > 0) {
+    const ext = cover.type === "image/jpeg" ? "jpg" : cover.type.split("/")[1];
+    const filename = `cover-${user.id}-${randomUUID()}.${ext}`;
+    const dir = path.join(process.cwd(), "public", "uploads"); await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, filename), Buffer.from(await cover.arrayBuffer()));
+    coverUrl = `/uploads/${filename}`;
+  }
+  await db.profile.update({ where: { userId: user.id }, data: { name, handle, bio, avatarUrl, coverUrl } });
   revalidatePath("/"); revalidatePath(backTo); revalidatePath(`/u/${handle}`); redirect(`/u/${handle}?saved=1`);
 }
 
