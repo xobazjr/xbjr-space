@@ -12,3 +12,4 @@
 .profileMobilePopover form{margin:0}
 .profileMobileMore>summary:focus-visible,.profileMobilePopover a:focus-visible,.profileMobilePopover button:focus-visible{outline:2px solid #111;outline-offset:2px}
 @media(max-width:680px){.profileMobileMore{display:block}}
+@media(max-width:680px){.profileIdentityText{min-width:0;overflow-wrap:anywhere}.profileEditActions{position:sticky;bottom:0;z-index:1;margin:0 -20px;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}.profileEditActions>button{min-height:42px}}
