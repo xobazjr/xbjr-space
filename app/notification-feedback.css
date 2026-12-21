@@ -1,0 +1,7 @@
+.notificationCopy .notificationPostLink{display:inline-block;margin:0 10px 0 0;color:#555;font-size:12px;font-weight:650;text-underline-offset:3px}
+.notificationCopy .notificationPostLink:hover{color:#111}
+.notificationCopy time{display:inline;margin-top:0}
+.relationshipSelected{background:#f2f2f2!important;border-color:#d8d8d8!important;color:#222!important}
+.relationshipSelected:hover{background:#e9e9e9!important;border-color:#ccc!important}
+.relationshipPending{opacity:.68;cursor:progress!important}
+.relationshipActions button:focus-visible,.friendResponse button:focus-visible{outline:2px solid #111;outline-offset:2px}

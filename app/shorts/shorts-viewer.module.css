@@ -28,3 +28,4 @@
 .empty p{max-width:390px;color:#777;font-size:12px;line-height:1.7}
 @media(max-width:760px){.page{height:calc(100dvh - 68px)}.videoFrame{width:min(100%,calc((100dvh - 68px) * .5625))}.feedHeader{left:14px;right:14px}.feedHeader>a,.swipeHint{display:none}.clipCaption{left:14px;right:61px;bottom:20px}.clipActions{right:9px;bottom:20px}.feedNotice{top:60px}}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}}
+.clipTags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px;font-size:11px;pointer-events:auto}.clipTags>span{opacity:.78}.clipTags>a{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.65);text-underline-offset:2px}

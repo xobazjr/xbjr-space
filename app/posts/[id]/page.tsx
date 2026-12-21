@@ -19,15 +19,16 @@ export default async function PostPage({ params }: { params: Promise<{ id: strin
         media: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true, altText: true, kind: true } },
         place: true,
         comments: { orderBy: { createdAt: "asc" }, include: { author: { include: { profile: true } } } },
+        notifications: { where: { type: "POST_TAG" }, select: { recipient: { select: { id: true, profile: { select: { name: true, handle: true } } } } } },
         _count: { select: { likes: true } },
         likes: { where: { userId: viewer.id }, select: { id: true } },
       },
     }),
   ]);
   if (!record) notFound();
-  const { _count, likes, ...post } = record;
+  const { _count, likes, notifications, ...post } = record;
   return <AppNavigation active="profile" user={viewer} unread={unread}><main className={`${styles.page} socialPage`}>
     <PageHeader title="โพสต์" meta={`โดย ${post.author.profile?.name ?? post.author.email}`}/>
-    <div className="profilePostList"><PostCard post={{ ...post, likeCount: _count.likes, likedByViewer: likes.length > 0 }} currentUserId={viewer.id} showVideo/></div>
+    <div className="profilePostList"><PostCard post={{ ...post, taggedUsers: notifications.flatMap(({ recipient }) => recipient.profile ? [{ id: recipient.id, ...recipient.profile }] : []), likeCount: _count.likes, likedByViewer: likes.length > 0 }} currentUserId={viewer.id} showVideo/></div>
   </main></AppNavigation>;
 }

@@ -19,10 +19,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
       media: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true, altText: true, kind: true } },
       place: true,
       comments: { orderBy: { createdAt: "asc" }, include: { author: { include: { profile: true } } } },
+      notifications: { where: { type: "POST_TAG" }, select: { recipient: { select: { id: true, profile: { select: { name: true, handle: true } } } } } },
       _count: { select: { likes: true } },
       likes: { where: { userId: viewer.id }, select: { id: true } },
     } } },
   });
-  const likes = records.map(({ id, post }) => ({ cursor: id, post: { ...post, likeCount: post._count.likes, likedByViewer: post.likes.length > 0 } }));
+  const likes = records.map(({ id, post }) => ({ cursor: id, post: { ...post, taggedUsers: post.notifications.flatMap(({ recipient }) => recipient.profile ? [{ id: recipient.id, ...recipient.profile }] : []), likeCount: post._count.likes, likedByViewer: post.likes.length > 0 } }));
   return NextResponse.json({ likes });
 }

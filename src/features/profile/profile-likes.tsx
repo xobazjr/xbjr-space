@@ -36,5 +36,5 @@ export function ProfileLikes({ handle, initial, viewerId, isOwner }: { handle: s
   }, [likes, loading, more]);
 
   if (!likes.length) return <div className="profileEmpty"><span><Icon name="spark"/></span><h2>ยังไม่มีรายการถูกใจ</h2><p>โพสต์และ Shorts ที่กดถูกใจจะแสดงที่นี่</p></div>;
-  return <><div className="profilePostList">{likes.map(item => <PostCard key={item.cursor} post={item.post} currentUserId={viewerId} showVideo onUnlike={isOwner ? () => setLikes(current => current.filter(like => like.cursor !== item.cursor)) : undefined}/>)}</div><div ref={marker} className="profileLoadState" aria-live="polite">{loading ? "กำลังโหลด…" : more ? "เลื่อนเพื่อดู Likes เพิ่มเติม" : "แสดง Likes ครบแล้ว"}</div></>;
+  return <><div className="profilePostList">{likes.map(item => <PostCard key={item.cursor} post={item.post} currentUserId={viewerId} showVideo showComments={!item.post.media.some(media => media.kind === "video")} onUnlike={isOwner ? () => setLikes(current => current.filter(like => like.cursor !== item.cursor)) : undefined}/>)}</div><div ref={marker} className="profileLoadState" aria-live="polite">{loading ? "กำลังโหลด…" : more ? "เลื่อนเพื่อดู Likes เพิ่มเติม" : "แสดง Likes ครบแล้ว"}</div></>;
 }

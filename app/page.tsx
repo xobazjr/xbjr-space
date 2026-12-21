@@ -38,8 +38,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   let tagFriends: FriendTagOption[] = [];
   let databaseOffline = false;
   try {
-    const records = await db.post.findMany({ where: { media: { none: { kind: "video" } } }, take: 20, orderBy: [{ createdAt: "desc" }, { id: "desc" }], include: { author: { include: { profile: true } }, media: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true, altText: true, kind: true } }, place: true, comments: { orderBy: { createdAt: "asc" }, include: { author: { include: { profile: true } } } }, _count: { select: { likes: true } }, likes: { where: { userId: user.id }, select: { id: true } } } });
-    posts = records.map(({ _count, likes, ...post }) => ({ ...post, likeCount: _count.likes, likedByViewer: likes.length > 0 }));
+    const records = await db.post.findMany({ where: { media: { none: { kind: "video" } } }, take: 20, orderBy: [{ createdAt: "desc" }, { id: "desc" }], include: { author: { include: { profile: true } }, media: { orderBy: { sortOrder: "asc" }, select: { id: true, url: true, altText: true, kind: true } }, place: true, comments: { orderBy: { createdAt: "asc" }, include: { author: { include: { profile: true } } } }, notifications: { where: { type: "POST_TAG" }, select: { recipient: { select: { id: true, profile: { select: { name: true, handle: true } } } } } }, _count: { select: { likes: true } }, likes: { where: { userId: user.id }, select: { id: true } } } });
+    posts = records.map(({ _count, likes, notifications, ...post }) => ({ ...post, taggedUsers: notifications.flatMap(({ recipient }) => recipient.profile ? [{ id: recipient.id, ...recipient.profile }] : []), likeCount: _count.likes, likedByViewer: likes.length > 0 }));
     tagFriends = await getFriendTagOptions(user.id);
   } catch { databaseOffline = true; }
   return <AppNavigation active="home" user={user} unread={unreadCount}><main className={styles.shell}>

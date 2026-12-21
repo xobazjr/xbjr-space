@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Icon } from "@/src/components/icon";
 import styles from "@/app/shorts/shorts-viewer.module.css";
 import { LikeButton } from "@/src/features/social/like-button";
@@ -12,6 +13,7 @@ export type ShortsFeedItem = {
   altText: string;
   body: string;
   author: string;
+  taggedUsers?: Array<{ id: string; name: string; handle: string }>;
   likeCount: number;
   likedByViewer: boolean;
 };
@@ -93,7 +95,7 @@ export function ShortsFeed({ videos, initialId }: { videos: ShortsFeedItem[]; in
           onClick={togglePlayback}
         />
         <div className={styles.videoShade}/>
-        <div className={styles.clipCaption}><b>{item.author}</b><p>{item.altText || item.body || "วิดีโอสั้น"}</p></div>
+        <div className={styles.clipCaption}><b>{item.author}</b><p>{item.altText || item.body || "วิดีโอสั้น"}</p>{!!item.taggedUsers?.length && <div className={styles.clipTags}><span>แท็ก</span>{item.taggedUsers.map(person => <Link key={person.id} href={`/u/${encodeURIComponent(person.handle)}`}>@{person.handle}</Link>)}</div>}</div>
         <div className={styles.clipActions}>
           <LikeButton postId={item.postId} initialCount={item.likeCount} initialLiked={item.likedByViewer} compact/>
           <button type="button" onClick={togglePlayback} aria-label={playing ? "หยุดวิดีโอ" : "เล่นวิดีโอ"}>{playing ? <span className={styles.pauseGlyph}>Ⅱ</span> : <Icon name="play"/>}</button>

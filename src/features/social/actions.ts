@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { db } from "@/src/lib/db";
 import { clearSession, createSession, requireUser } from "@/src/lib/auth";
-import { MAX_POST_IMAGES, MAX_IMAGE_BYTES } from "@/src/lib/limits";
+import { MAX_IMAGE_BYTES } from "@/src/lib/limits";
 import { validatePlace } from "@/src/server/services/places";
 import { readTaggedUserIds, validateFriendTagIds } from "@/src/server/services/post-tags";
 
@@ -43,7 +43,6 @@ export async function createPost(form: FormData) {
   if (!body && files.length === 0 && !placeData) fail("เขียนข้อความ เลือกรูป หรือแนบสถานที่ก่อนโพสต์");
   if (body.length > 2000) fail("ข้อความยาวเกิน 2,000 ตัวอักษร");
   if (placeData.length > 4000) fail("ข้อมูลสถานที่ไม่ถูกต้อง");
-  if (files.length > MAX_POST_IMAGES) fail(`เพิ่มรูปได้ไม่เกิน ${MAX_POST_IMAGES} รูปต่อโพสต์`);
   const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
   for (const file of files) {
     if (file.size > MAX_IMAGE_BYTES) fail("รูปแต่ละไฟล์ต้องมีขนาดไม่เกิน 8 MB");

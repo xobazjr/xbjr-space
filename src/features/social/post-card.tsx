@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { deletePost, editPost } from "./actions";
 import { Icon } from "@/src/components/icon";
 import { PlacePostCard } from "@/src/features/places/place-post-card";
 import styles from "@/app/page.module.css";
 import { CommentsThread, type CommentRecord } from "./comments-thread";
 import { LikeButton } from "./like-button";
-export type PostForCard = { id: string; body: string; createdAt: Date; updatedAt: Date; authorId: string; author: { profile: { name: string; handle: string } | null; email: string }; media: { id: string; url: string; altText: string; kind: string }[]; place: { provider: string; providerPlaceId: string; name: string; category: string; address: string; latitude: number; longitude: number } | null; comments: CommentRecord[]; likeCount: number; likedByViewer: boolean };
-export function PostCard({ post, currentUserId, onUnlike, showVideo = false }: { post: PostForCard; currentUserId: string | null; onUnlike?: () => void; showVideo?: boolean }) {
+export type TaggedProfile = { id: string; name: string; handle: string };
+export type PostForCard = { id: string; body: string; createdAt: Date; updatedAt: Date; authorId: string; author: { profile: { name: string; handle: string } | null; email: string }; media: { id: string; url: string; altText: string; kind: string }[]; place: { provider: string; providerPlaceId: string; name: string; category: string; address: string; latitude: number; longitude: number } | null; comments: CommentRecord[]; taggedUsers?: TaggedProfile[]; likeCount: number; likedByViewer: boolean };
+export function PostCard({ post, currentUserId, onUnlike, showVideo = false, showComments = true }: { post: PostForCard; currentUserId: string | null; onUnlike?: () => void; showVideo?: boolean; showComments?: boolean }) {
   const [open, setOpen] = useState(false), [editing, setEditing] = useState(false), [shareMessage, setShareMessage] = useState("");
   const name = post.author.profile?.name ?? post.author.email;
   const images = post.media.filter(media => media.kind === "image");
@@ -26,11 +28,12 @@ export function PostCard({ post, currentUserId, onUnlike, showVideo = false }: {
   }
   return <article id={`post-${post.id}`} className={styles.post}><header className={styles.postHead}><span className={styles.avatar}>{name.slice(0,1).toUpperCase()}</span><div className={styles.author}><b>{name}</b><small>@{post.author.profile?.handle ?? "member"} · {new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short" }).format(post.createdAt)}{post.updatedAt > post.createdAt && " · แก้ไขแล้ว"}</small></div>{currentUserId === post.authorId && <details className={styles.postMenu}><summary aria-label="ตัวเลือกโพสต์"><Icon name="more"/></summary><div><button onClick={() => setEditing(!editing)}>แก้ไขโพสต์</button><form action={deletePost}><input type="hidden" name="postId" value={post.id}/><button>ลบโพสต์</button></form></div></details>}</header>
     {editing ? <form action={editPost} className={styles.editForm}><input type="hidden" name="postId" value={post.id}/><textarea name="body" defaultValue={post.body} maxLength={2000} required/><div><button type="button" className={styles.textButton} onClick={() => setEditing(false)}>ยกเลิก</button><button className={styles.primaryButton}>บันทึก</button></div></form> : post.body && <p className={styles.postBody}>{post.body}</p>}
+    {!!post.taggedUsers?.length && <p className={styles.postTags}><span>แท็ก</span>{post.taggedUsers.map(person => <Link key={person.id} href={`/u/${encodeURIComponent(person.handle)}`}>@{person.handle}</Link>)}</p>}
     {post.place && <PlacePostCard place={post.place}/>}
     {images.length > 0 && <ImageCarousel images={images}/>}
     {showVideo && videos.map(video => <video key={video.id} src={video.url} controls playsInline preload="metadata" aria-label={video.altText || post.body || "วิดีโอ"} style={{ display: "block", width: "100%", maxHeight: 560, marginTop: 13, borderRadius: 13, background: "#111", objectFit: "contain" }}/>) }
-    <div className={styles.postActions}><button onClick={() => setOpen(!open)} aria-expanded={open}><Icon name="comment"/> <span>{post.comments.length} ความคิดเห็น</span></button><LikeButton postId={post.id} initialCount={post.likeCount} initialLiked={post.likedByViewer} onUnlike={onUnlike}/><button onClick={sharePost} aria-label={shareMessage || "แชร์ลิงก์โพสต์"}><Icon name="share"/> <span>{shareMessage || "แชร์"}</span></button></div>
-    {open && <div className={styles.comments} id={post.id}><CommentsThread postId={post.id} comments={post.comments} currentUserId={currentUserId}/></div>}
+    <div className={styles.postActions}>{showComments && <button onClick={() => setOpen(!open)} aria-expanded={open}><Icon name="comment"/> <span>{post.comments.length} ความคิดเห็น</span></button>}<LikeButton postId={post.id} initialCount={post.likeCount} initialLiked={post.likedByViewer} onUnlike={onUnlike}/><button onClick={sharePost} aria-label={shareMessage || "แชร์ลิงก์โพสต์"}><Icon name="share"/> <span>{shareMessage || "แชร์"}</span></button></div>
+    {showComments && open && <div className={styles.comments} id={post.id}><CommentsThread postId={post.id} comments={post.comments} currentUserId={currentUserId}/></div>}
   </article>;
 }
 
