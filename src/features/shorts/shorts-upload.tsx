@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type Syn
 import { createPortal } from "react-dom";
 import { Icon } from "@/src/components/icon";
 import { FriendTagPicker } from "@/src/features/social/friend-tag-picker";
+import { PostLocationPicker } from "@/src/features/places/post-location-picker";
+import type { PlaceResult } from "@/src/features/places/types";
 import type { FriendTagOption } from "@/src/server/services/post-tags";
 import styles from "@/app/shorts/shorts.module.css";
 
@@ -15,6 +17,7 @@ export function ShortsUpload({ friends }: { friends: FriendTagOption[] }) {
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
+  const [place, setPlace] = useState<PlaceResult | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const uploadRef = useRef<XMLHttpRequest | null>(null);
 
@@ -57,6 +60,7 @@ export function ShortsUpload({ friends }: { friends: FriendTagOption[] }) {
     if (!file || uploading) return;
     const data = new FormData(event.currentTarget);
     const caption = String(data.get("caption") ?? "").trim();
+    const placeData = String(data.get("placeData") ?? "");
     const taggedUserIds = data.getAll("taggedUserIds").map(String);
     setUploading(true); setProgress(null); setError("");
 
@@ -67,6 +71,7 @@ export function ShortsUpload({ friends }: { friends: FriendTagOption[] }) {
     request.setRequestHeader("X-Short-Caption", encodeURIComponent(caption));
     request.setRequestHeader("X-Short-Filename", encodeURIComponent(file.name));
     request.setRequestHeader("X-Tagged-User-Ids", JSON.stringify(taggedUserIds));
+    if (placeData) request.setRequestHeader("X-Short-Place-Data", encodeURIComponent(placeData));
     request.upload.onprogress = uploadEvent => {
       if (uploadEvent.lengthComputable) setProgress(Math.round((uploadEvent.loaded / uploadEvent.total) * 100));
     };
@@ -99,7 +104,7 @@ export function ShortsUpload({ friends }: { friends: FriendTagOption[] }) {
           <label className={styles.uploadLabel}>คำบรรยาย
             <textarea name="caption" rows={3} maxLength={2000} placeholder="เขียนคำบรรยายวิดีโอ…" disabled={uploading}/>
           </label>
-          <FriendTagPicker friends={friends}/>
+          <div className={styles.uploadTools}><FriendTagPicker friends={friends}/><PostLocationPicker value={place} onChange={setPlace} toolbar/></div>
           {error && <p className={styles.uploadError} role="alert">{error}</p>}
           {uploading && <div className={styles.uploadProgress} role="status"><span>{progress === null ? "กำลังส่งไฟล์…" : `กำลังอัปโหลด ${progress}%`}</span>{progress !== null && <progress value={progress} max={100}/>}</div>}
           <p className={styles.uploadPrivacy}>ไม่จำกัดขนาดหรือความยาวในแอป · การอัปโหลดขึ้นกับพื้นที่และข้อจำกัดของเซิร์ฟเวอร์</p>

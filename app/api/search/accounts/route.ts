@@ -20,7 +20,7 @@ export async function GET(request: Request) {
     q ? db.mediaAsset.findMany({
       where: { kind: "video", status: "ready", OR: [{ altText: { contains: q, mode: "insensitive" } }, { post: { body: { contains: q, mode: "insensitive" } } }] },
       orderBy: [{ post: { createdAt: "desc" } }, { id: "desc" }], take: 8,
-      select: { id: true, url: true, altText: true, post: { select: { id: true, body: true, author: { select: { email: true, profile: { select: { name: true } } } }, notifications: { where: { type: "POST_TAG" }, select: { recipient: { select: { id: true, profile: { select: { name: true, handle: true } } } } } }, _count: { select: { likes: true } }, likes: { where: { userId: viewer.id }, select: { id: true } } } } },
+      select: { id: true, url: true, altText: true, post: { select: { id: true, body: true, author: { select: { email: true, profile: { select: { name: true, avatarUrl: true } } } }, place: true, notifications: { where: { type: "POST_TAG" }, select: { recipient: { select: { id: true, profile: { select: { name: true, handle: true } } } } } }, _count: { select: { likes: true } }, likes: { where: { userId: viewer.id }, select: { id: true } } } } },
     }) : Promise.resolve([]),
   ]);
   const ids = profiles.map(profile => profile.user.id);
@@ -30,6 +30,6 @@ export async function GET(request: Request) {
   ]) : [[], []];
   const followsSet = new Set(following.map(item => item.followingId)), followedBySet = new Set(followsYou.map(item => item.followerId));
   const posts = postRecords.map(({ _count, likes, notifications, ...post }) => ({ ...post, taggedUsers: notifications.flatMap(({ recipient }) => recipient.profile ? [{ id: recipient.id, ...recipient.profile }] : []), likeCount: _count.likes, likedByViewer: likes.length > 0 }));
-  const shorts = shortRecords.map(({ post, ...video }) => ({ id: video.id, postId: post.id, url: video.url, altText: video.altText, body: post.body, author: post.author.profile?.name ?? post.author.email, taggedUsers: post.notifications.flatMap(({ recipient }) => recipient.profile ? [{ id: recipient.id, ...recipient.profile }] : []), likeCount: post._count.likes, likedByViewer: post.likes.length > 0 }));
+  const shorts = shortRecords.map(({ post, ...video }) => ({ id: video.id, postId: post.id, url: video.url, altText: video.altText, body: post.body, author: post.author.profile?.name ?? post.author.email, avatarUrl: post.author.profile?.avatarUrl ?? null, place: post.place, taggedUsers: post.notifications.flatMap(({ recipient }) => recipient.profile ? [{ id: recipient.id, ...recipient.profile }] : []), likeCount: post._count.likes, likedByViewer: post.likes.length > 0 }));
   return NextResponse.json({ viewerId: viewer.id, signedIn: true, accounts: profiles.map(profile => ({ id: profile.user.id, handle: profile.handle, name: profile.name, bio: profile.bio, avatarUrl: profile.avatarUrl, isFollowing: followsSet.has(profile.user.id), followsYou: followedBySet.has(profile.user.id) })), posts, shorts, nextCursor: profiles.length === 20 ? profiles.at(-1)?.id : null });
 }

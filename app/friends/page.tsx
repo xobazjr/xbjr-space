@@ -11,7 +11,7 @@ export default async function FriendsPage({ searchParams }: { searchParams: Prom
   const [requests, friendships, unread] = await Promise.all([
     db.friendRequest.findMany({ where: { receiverId: user.id, status: "PENDING" }, orderBy: { createdAt: "desc" }, include: { sender: { include: { profile: true } } } }),
     db.friendship.findMany({ where: { OR: [{ userAId: user.id }, { userBId: user.id }] }, orderBy: { createdAt: "desc" }, include: { userA: { include: { profile: true } }, userB: { include: { profile: true } } } }),
-    db.notification.count({ where: { recipientId: user.id, readAt: null } }),
+    db.notification.count({ where: { recipientId: user.id, readAt: null, type: { not: "MESSAGE" } } }),
   ]);
   const tab = query.tab === "friends" ? "friends" : "requests";
   return <AppNavigation active="friends" user={user} unread={unread}><main className="socialPage"><PageHeader title="Friends" meta={`${requests.length} คำขอ · ${friendships.length} เพื่อน`}/><p className="pageIntro">คำขอเป็นเพื่อนแยกจากการติดตาม</p><nav className="socialTabs"><Link className={tab === "requests" ? "selected" : ""} href="/friends">คำขอ{requests.length > 0 && <span>{requests.length}</span>}</Link><Link className={tab === "friends" ? "selected" : ""} href="/friends?tab=friends">เพื่อนของฉัน <span>{friendships.length}</span></Link></nav>

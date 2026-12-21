@@ -9,7 +9,7 @@ import type { CommentRecord } from "./comments-thread";
 import styles from "./search-results.module.css";
 
 type Account = { id: string; handle: string; name: string; bio: string; avatarUrl: string | null; isFollowing: boolean; followsYou: boolean };
-type SearchShort = { id: string; postId: string; url: string; altText: string; body: string; author: string; taggedUsers: Array<{ id: string; name: string; handle: string }>; likeCount: number; likedByViewer: boolean };
+type SearchShort = { id: string; postId: string; url: string; altText: string; body: string; author: string; avatarUrl: string | null; place: { provider: string; providerPlaceId: string; name: string; latitude: number; longitude: number } | null; taggedUsers: Array<{ id: string; name: string; handle: string }>; likeCount: number; likedByViewer: boolean };
 type ApiPost = Omit<PostForCard, "createdAt" | "updatedAt" | "comments"> & {
   createdAt: string;
   updatedAt: string;
@@ -79,7 +79,7 @@ export function SearchAccounts() {
     </section>}
     {query && <section className={styles.section}>
       <header className="discoverSectionTitle"><h2>Shorts</h2><span>{shorts.length ? `${shorts.length} รายการ` : ""}</span></header>
-      {shorts.length ? <div className={styles.shortsResults}>{shorts.map(short => <div className={styles.shortWrap} key={short.id}><Link href={`/shorts/${short.id}?from=${encodeURIComponent(returnTo)}`} className={styles.shortResult} aria-label={`เปิด Shorts: ${short.altText || short.body || short.author}`}><video src={short.url} muted playsInline preload="metadata"/><span className={styles.shortPlay}><Icon name="play"/></span><span className={styles.shortCaption}><b>{short.author}</b><small>{short.altText || short.body || "วิดีโอ Shorts"}</small></span></Link>{!!short.taggedUsers.length && <div className={styles.shortTags}><span>แท็ก</span>{short.taggedUsers.map(person => <Link key={person.id} href={`/u/${encodeURIComponent(person.handle)}`}>@{person.handle}</Link>)}</div>}</div>)}</div> : !loading && !error ? <p className={styles.noResults}>ไม่พบ Shorts ที่ตรงกัน</p> : null}
+      {shorts.length ? <div className={styles.shortsResults}>{shorts.map(short => <div className={styles.shortWrap} key={short.id}><Link href={`/shorts/${short.id}?from=${encodeURIComponent(returnTo)}`} className={styles.shortResult} aria-label={`เปิด Shorts: ${short.altText || short.body || short.author}`}><video src={short.url} muted playsInline preload="metadata"/><span className={styles.shortPlay}><Icon name="play"/></span><span className={styles.shortCaption}><span style={{ display: "flex", alignItems: "center", gap: 6 }}>{short.avatarUrl && <img src={short.avatarUrl} alt="" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover" }}/>}<b>{short.author}</b></span><small>{short.altText || short.body || "วิดีโอ Shorts"}</small>{short.place && <small>⌖ {short.place.name}</small>}</span></Link>{!!short.taggedUsers.length && <div className={styles.shortTags}><span>แท็ก</span>{short.taggedUsers.map(person => <Link key={person.id} href={`/u/${encodeURIComponent(person.handle)}`}>@{person.handle}</Link>)}</div>}</div>)}</div> : !loading && !error ? <p className={styles.noResults}>ไม่พบ Shorts ที่ตรงกัน</p> : null}
     </section>}
     {loading && <p className="socialLoading">กำลังค้นหา…</p>}
     {error && <p className="socialError" role="alert">{error}</p>}

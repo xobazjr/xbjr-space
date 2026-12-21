@@ -33,7 +33,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       </div>
     </section>
   </main>;
-  const unreadCount = user ? await db.notification.count({ where: { recipientId: user.id, readAt: null } }) : 0;
+  const unreadCount = user ? await db.notification.count({ where: { recipientId: user.id, readAt: null, type: { not: "MESSAGE" } } }) : 0;
   let posts: PostForCard[] = [];
   let tagFriends: FriendTagOption[] = [];
   let databaseOffline = false;
@@ -45,7 +45,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
   return <AppNavigation active="home" user={user} unread={unreadCount}><main className={styles.shell}>
     <section className={styles.content}>
       {databaseOffline && <div className={styles.databaseNotice} role="alert"><b>ยังเชื่อมต่อฐานข้อมูลไม่ได้</b><span>ตรวจสอบว่า PostgreSQL ทำงานอยู่ แล้วรีสตาร์ตเซิร์ฟเวอร์ · ค่าเชื่อมต่อ: localhost:5433</span></div>}
-      <PostComposer name={user.profile?.name ?? user.email} placeData={query.placeData} friends={tagFriends}/>
+      <PostComposer name={user.profile?.name ?? user.email} avatarUrl={user.profile?.avatarUrl} placeData={query.placeData} friends={tagFriends}/>
       <div className={styles.feedHead}><h2>ล่าสุด</h2><span>{posts.length} โพสต์</span></div>
       <div className={styles.feed}>{posts.map(post => <PostCard key={post.id} post={post} currentUserId={user?.id ?? null} />)}{posts.length === 0 && !databaseOffline && <div className={styles.empty}><div className={styles.emptyIcon}><Icon name="spark"/></div><h2>เริ่มต้นบทสนทนา</h2><p>โพสต์แรกของคุณจะเป็นจุดเริ่มต้นของชุมชนนี้</p></div>}</div>
     </section>

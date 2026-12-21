@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function PostPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, viewer] = await Promise.all([params, requireUser()]);
   const [unread, record] = await Promise.all([
-    db.notification.count({ where: { recipientId: viewer.id, readAt: null } }),
+    db.notification.count({ where: { recipientId: viewer.id, readAt: null, type: { not: "MESSAGE" } } }),
     db.post.findUnique({
       where: { id },
       include: {

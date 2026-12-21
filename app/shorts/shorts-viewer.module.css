@@ -29,3 +29,23 @@
 @media(max-width:760px){.page{height:calc(100dvh - 68px)}.videoFrame{width:min(100%,calc((100dvh - 68px) * .5625))}.feedHeader{left:14px;right:14px}.feedHeader>a,.swipeHint{display:none}.clipCaption{left:14px;right:61px;bottom:20px}.clipActions{right:9px;bottom:20px}.feedNotice{top:60px}}
 @media(prefers-reduced-motion:reduce){.feed{scroll-behavior:auto}}
 .clipTags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px;font-size:11px;pointer-events:auto}.clipTags>span{opacity:.78}.clipTags>a{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.65);text-underline-offset:2px}
+.clipLocation{display:flex;align-items:center;gap:5px;width:max-content;max-width:100%;margin-top:6px;color:#fff;font-size:11px;text-decoration:underline;text-underline-offset:2px;pointer-events:auto}
+.editBackdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:rgba(10,10,10,.48);backdrop-filter:blur(5px)}
+.editDialog{width:min(100%,520px);max-height:min(90dvh,760px);overflow:auto;border:1px solid #e5e5e5;border-radius:18px;background:#fff;color:#171717;box-shadow:0 24px 80px rgba(0,0,0,.25)}
+.editDialog>header{display:flex;align-items:center;justify-content:space-between;padding:17px 20px;border-bottom:1px solid #eee}
+.editDialog>header span{color:#999;font-size:9px;font-weight:700;letter-spacing:1.4px}
+.editDialog h2{margin:3px 0 0;font-size:19px}
+.editDialog>header button{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:#f2f2f2;color:#444;font-size:23px;cursor:pointer}
+.editDialog form{display:grid;gap:15px;padding:18px 20px 20px}
+.editDialog form>label{display:grid;gap:7px;color:#555;font-size:12px;font-weight:600}
+.editDialog textarea{width:100%;min-height:92px;padding:10px 12px;border:1px solid #ddd;border-radius:10px;resize:vertical;color:#111;font:inherit;font-size:13px}
+.editVideoLabel input{width:100%;padding:9px;border:1px solid #ddd;border-radius:9px;background:#fafafa;font:inherit;font-size:11px}
+.editVideoLabel small{color:#888;font-size:10px;font-weight:400}
+.editTools{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.editError{margin:0;color:#a22;font-size:12px}
+.editDialog form>footer{display:flex;justify-content:flex-end;gap:8px;padding-top:4px}
+.editDialog form>footer button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 13px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#333;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.editDialog form>footer button[type=submit]{border-color:#111;background:#111;color:#fff}
+.editDialog form>footer button:disabled,.editDialog>header button:disabled{opacity:.55;cursor:wait}
+.editDialog .icon{width:15px;height:15px}
+@media(max-width:600px){.editBackdrop{align-items:end;padding:10px}.editDialog{max-height:90dvh;border-radius:17px 17px 12px 12px}.editDialog>header{padding:14px 16px}.editDialog form{padding:15px 16px 17px}}

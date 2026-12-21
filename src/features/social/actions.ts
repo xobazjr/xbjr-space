@@ -71,10 +71,46 @@ export async function createPost(form: FormData) {
   revalidatePath("/"); revalidatePath("/notifications");
 }
 export async function editPost(form: FormData) {
-  const user = await requireUser(), id = text(form, "postId"), body = text(form, "body");
-  if (!body || body.length > 2000) fail("ข้อความต้องมี 1–2,000 ตัวอักษร");
-  const result = await db.post.updateMany({ where: { id, authorId: user.id }, data: { body } });
-  if (!result.count) fail("ไม่พบโพสต์หรือคุณไม่มีสิทธิ์แก้ไข"); revalidatePath("/");
+  const user = await requireUser(), id = text(form, "postId"), body = text(form, "body"), placeData = text(form, "placeData");
+  if (body.length > 2000) fail("ข้อความยาวเกิน 2,000 ตัวอักษร");
+  if (placeData.length > 4000) fail("ข้อมูลสถานที่ไม่ถูกต้อง");
+  const post = await db.post.findFirst({ where: { id, authorId: user.id }, select: { id: true, media: { select: { id: true, kind: true, sortOrder: true } }, notifications: { where: { type: "POST_TAG" }, select: { recipientId: true } } } });
+  if (!post) fail("ไม่พบโพสต์หรือคุณไม่มีสิทธิ์แก้ไข");
+  const files = form.getAll("image").filter((item): item is File => item instanceof File && item.size > 0);
+  const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+  for (const file of files) {
+    if (!allowed.has(file.type)) fail("รองรับเฉพาะ JPEG, PNG, WebP หรือ GIF");
+    if (file.size > MAX_IMAGE_BYTES) fail("รูปแต่ละไฟล์ต้องมีขนาดไม่เกิน 8 MB");
+  }
+  if (!body && !placeData && !post.media.length && !files.length) fail("โพสต์ต้องมีข้อความ รูปภาพ หรือสถานที่อย่างน้อยหนึ่งรายการ");
+  let place = null;
+  if (placeData) {
+    try { place = validatePlace(JSON.parse(placeData)); } catch { place = null; }
+    if (!place) fail("ข้อมูลสถานที่ไม่ถูกต้อง กรุณาเลือกสถานที่อีกครั้ง");
+  }
+  const candidateTags = readTaggedUserIds(form);
+  const taggedUserIds = await validateFriendTagIds(user.id, candidateTags);
+  if (!taggedUserIds) fail("แท็กได้เฉพาะเพื่อน และไม่เกิน 20 คน");
+  const altTexts = form.getAll("altText").map(value => String(value).trim().slice(0, 200));
+  const directory = path.join(process.cwd(), "public", "uploads");
+  if (files.length) await mkdir(directory, { recursive: true });
+  const media = await Promise.all(files.map(async (file, index) => {
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+    const filename = `${randomUUID()}.${extension}`;
+    await writeFile(path.join(directory, filename), Buffer.from(await file.arrayBuffer()));
+    return { url: `/uploads/${filename}`, mimeType: file.type, sizeBytes: BigInt(file.size), altText: altTexts[index] ?? "", kind: "image", sortOrder: Math.max(-1, ...post.media.map(item => item.sortOrder)) + index + 1 };
+  }));
+  await db.$transaction(async tx => {
+    const savedPlace = place ? await tx.place.upsert({ where: { provider_providerPlaceId: { provider: place.provider, providerPlaceId: place.providerPlaceId } }, create: { provider: place.provider, providerPlaceId: place.providerPlaceId, name: place.name, category: place.category, address: place.address, latitude: place.latitude, longitude: place.longitude }, update: { name: place.name, category: place.category, address: place.address, latitude: place.latitude, longitude: place.longitude } }) : null;
+    await tx.post.update({ where: { id }, data: { body, placeId: savedPlace?.id ?? null, ...(media.length ? { media: { create: media } } : {}) } });
+    const previousIds = post.notifications.map(item => item.recipientId);
+    const removedIds = previousIds.filter(recipientId => !taggedUserIds.includes(recipientId));
+    if (removedIds.length) await tx.notification.deleteMany({ where: { postId: id, type: "POST_TAG", recipientId: { in: removedIds } } });
+    const addedIds = taggedUserIds.filter(recipientId => !previousIds.includes(recipientId));
+    if (addedIds.length) await tx.notification.createMany({ data: addedIds.map(recipientId => ({ recipientId, actorId: user.id, postId: id, type: "POST_TAG" })) });
+  });
+  revalidatePath("/", "layout"); revalidatePath(`/posts/${id}`); revalidatePath("/shorts"); revalidatePath("/notifications");
+  if (user.profile?.handle) revalidatePath(`/u/${user.profile.handle}`);
 }
 export async function deletePost(form: FormData) {
   const user = await requireUser(); await db.post.deleteMany({ where: { id: text(form, "postId"), authorId: user.id } }); revalidatePath("/");

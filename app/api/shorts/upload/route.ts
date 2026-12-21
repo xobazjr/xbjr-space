@@ -8,6 +8,8 @@ import { revalidatePath } from "next/cache";
 import { currentUser } from "@/src/lib/auth";
 import { db } from "@/src/lib/db";
 import { readTaggedUserIds, validateFriendTagIds } from "@/src/server/services/post-tags";
+import { validatePlace } from "@/src/server/services/places";
+import type { PlaceResult } from "@/src/features/places/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +25,14 @@ export async function POST(request: Request) {
 
   const caption = decodeHeader(request.headers.get("x-short-caption")).trim();
   const sourceName = decodeHeader(request.headers.get("x-short-filename"));
+  const rawPlace = decodeHeader(request.headers.get("x-short-place-data"));
   if (caption.length > 2000) return NextResponse.json({ error: "คำบรรยายยาวเกิน 2,000 ตัวอักษร" }, { status: 400 });
+
+  let place: PlaceResult | null = null;
+  if (rawPlace) {
+    try { place = validatePlace(JSON.parse(rawPlace)); } catch { place = null; }
+    if (!place) return NextResponse.json({ error: "ข้อมูลสถานที่ไม่ถูกต้อง" }, { status: 400 });
+  }
 
   let submittedTags: string[] = [];
   try {
@@ -65,10 +74,16 @@ export async function POST(request: Request) {
     }
 
     await db.$transaction(async tx => {
+      const savedPlace = place ? await tx.place.upsert({
+        where: { provider_providerPlaceId: { provider: place.provider, providerPlaceId: place.providerPlaceId } },
+        create: { provider: place.provider, providerPlaceId: place.providerPlaceId, name: place.name, category: place.category, address: place.address, latitude: place.latitude, longitude: place.longitude },
+        update: { name: place.name, category: place.category, address: place.address, latitude: place.latitude, longitude: place.longitude },
+      }) : null;
       const post = await tx.post.create({
         data: {
           authorId: user.id,
           body: caption,
+          ...(savedPlace ? { placeId: savedPlace.id } : {}),
           media: { create: { kind: "video", url: `/uploads/${filename}`, altText: caption, mimeType: isMov ? "video/quicktime" : "video/mp4", sizeBytes: BigInt(fileSize), duration: null, status: "ready", sortOrder: 0 } },
         },
       });

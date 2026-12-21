@@ -5,8 +5,8 @@ import { Icon } from "@/src/components/icon";
 import type { FriendTagOption } from "@/src/server/services/post-tags";
 import styles from "./friend-tag-picker.module.css";
 
-export function FriendTagPicker({ friends, inline = false }: { friends: FriendTagOption[]; inline?: boolean }) {
-  const [selected, setSelected] = useState<string[]>([]);
+export function FriendTagPicker({ friends, inline = false, initialSelected = [], scrollable = false }: { friends: FriendTagOption[]; inline?: boolean; initialSelected?: string[]; scrollable?: boolean }) {
+  const [selected, setSelected] = useState<string[]>(() => [...new Set(initialSelected)].slice(0, 20));
   const [query, setQuery] = useState("");
   const visibleFriends = useMemo(() => {
     const term = query.trim().toLocaleLowerCase();
@@ -17,7 +17,7 @@ export function FriendTagPicker({ friends, inline = false }: { friends: FriendTa
     setSelected(current => current.includes(id) ? current.filter(value => value !== id) : current.length < 20 ? [...current, id] : current);
   }
 
-  return <details className={`${styles.picker} ${inline ? styles.inline : ""}`} onReset={() => { setSelected([]); setQuery(""); }}>
+  return <details className={`${styles.picker} ${inline ? styles.inline : ""} ${scrollable ? styles.scrollable : ""}`} onReset={() => { setSelected([]); setQuery(""); }}>
     <summary><Icon name="users"/> แท็กเพื่อน{selected.length > 0 && <span>{selected.length}</span>}</summary>
     <div className={styles.panel}>
       <label className={styles.search}>ค้นหาเพื่อน<input value={query} onChange={event => setQuery(event.currentTarget.value)} placeholder="ชื่อหรือ @ชื่อผู้ใช้"/></label>

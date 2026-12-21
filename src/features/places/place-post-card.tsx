@@ -7,7 +7,9 @@ type PlacePostData = { provider: string; providerPlaceId: string; name: string; 
 
 export function PlacePostCard({ place }: { place: PlacePostData }) {
   const [type, id] = place.providerPlaceId.split("/");
-  const mapUrl = place.provider === "osm" && /^(node|way|relation)$/.test(type ?? "")
+  const mapUrl = place.provider === "osm" && type === "pin"
+    ? `https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=17/${place.latitude}/${place.longitude}`
+    : place.provider === "osm" && /^(node|way|relation)$/.test(type ?? "")
     ? `https://www.openstreetmap.org/${type}/${id}`
     : `https://www.google.com/maps/search/?api=1&query_place_id=${encodeURIComponent(place.providerPlaceId)}`;
   return <div className={styles.postPlaceCard}>

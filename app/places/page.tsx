@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PlacesPage() {
   const user = await requireUser();
-  const unread = await db.notification.count({ where: { recipientId: user.id, readAt: null } });
+  const unread = await db.notification.count({ where: { recipientId: user.id, readAt: null, type: { not: "MESSAGE" } } });
   return <AppNavigation active="places" user={user} unread={unread}>
     <main className="socialPage placesPage">
       <PageHeader title="Nearby Places" meta="สำรวจและแชร์สถานที่"/>

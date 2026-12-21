@@ -10,7 +10,7 @@ export type CommentRecord = {
   parentId: string | null;
   body: string;
   createdAt: Date;
-  author: { profile: { name: string } | null; email: string };
+  author: { profile: { name: string; avatarUrl?: string | null } | null; email: string };
 };
 
 export function CommentsThread({ postId, comments, currentUserId }: { postId: string; comments: CommentRecord[]; currentUserId: string | null }) {
@@ -44,7 +44,7 @@ function CommentBranch({ postId, comment, childrenByParent, depth, currentUserId
   const replies = childrenByParent.get(comment.id) ?? [];
   return <article className={styles.branch}>
     <div className={styles.commentLine}>
-      <span className={styles.avatar} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+      {comment.author.profile?.avatarUrl ? <img className={styles.avatar} src={comment.author.profile.avatarUrl} alt={`รูปโปรไฟล์ ${name}`} style={{ objectFit: "cover" }}/> : <span className={styles.avatar} aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>}
       <div className={styles.commentContent}><p><b>{name}</b>{comment.body}</p><div className={styles.commentMeta}><time>{formatCommentTime(comment.createdAt)}</time>{currentUserId && <button type="button" aria-expanded={replying} onClick={() => setReplying(value => !value)}>{replying ? "ยกเลิก" : "ตอบกลับ"}</button>}</div>
         {replying && <CommentForm postId={postId} parentId={comment.id} placeholder={`ตอบกลับ ${name}…`}/>}
       </div>

@@ -13,6 +13,7 @@ import "./page-header.css";
 import "./page-header-extra.css";
 import "./page-header-spacing.css";
 import "./notification-feedback.css";
+import "./messages.css";
 
 export const metadata = {
   title: "XBJR Space — พื้นที่แบ่งปันเรื่องราว",

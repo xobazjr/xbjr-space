@@ -6,7 +6,7 @@ import { createPost } from "./actions";
 import { Icon } from "@/src/components/icon";
 import { MAX_IMAGE_BYTES } from "@/src/lib/limits";
 import type { PlaceResult } from "@/src/features/places/types";
-import placeStyles from "@/src/features/places/places.module.css";
+import { PostLocationPicker } from "@/src/features/places/post-location-picker";
 import styles from "@/app/page.module.css";
 import { FriendTagPicker } from "./friend-tag-picker";
 import type { FriendTagOption } from "@/src/server/services/post-tags";
@@ -14,15 +14,15 @@ import type { FriendTagOption } from "@/src/server/services/post-tags";
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 type PreviewImage = { id: string; file: File; url: string; alt: string };
 
-export function PostComposer({ name, placeData: initialPlaceData, friends }: { name: string; placeData?: string; friends: FriendTagOption[] }) {
+export function PostComposer({ name, avatarUrl, placeData: initialPlaceData, friends }: { name: string; avatarUrl?: string | null; placeData?: string; friends: FriendTagOption[] }) {
   const [images, setImages] = useState<PreviewImage[]>([]);
-  const [placeData, setPlaceData] = useState(initialPlaceData ?? "");
+  const [place, setPlace] = useState<PlaceResult | null>(() => parsePlaceData(initialPlaceData));
   const [fileError, setFileError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const imagesRef = useRef<PreviewImage[]>([]);
   imagesRef.current = images;
   useEffect(() => () => imagesRef.current.forEach(image => URL.revokeObjectURL(image.url)), []);
-  useEffect(() => setPlaceData(initialPlaceData ?? ""), [initialPlaceData]);
+  useEffect(() => setPlace(parsePlaceData(initialPlaceData)), [initialPlaceData]);
 
   function chooseFiles(selected: FileList | null) {
     if (!selected?.length) return;
@@ -64,24 +64,18 @@ export function PostComposer({ name, placeData: initialPlaceData, friends }: { n
     if (inputRef.current) inputRef.current.value = "";
   }
 
-  function clearComposer() { clearImages(); setPlaceData(""); }
+  function clearComposer() { clearImages(); setPlace(null); }
 
   return <form id="composer" action={createPost} className={styles.composer} onReset={clearComposer}>
-    <input type="hidden" name="placeData" value={placeData}/>
-    <div className={styles.composerTop}><span className={styles.avatar} aria-label={`รูปโปรไฟล์ ${name}`}>{name.slice(0, 1).toUpperCase()}</span><label className={styles.srOnly} htmlFor="post-body">เขียนโพสต์</label><textarea id="post-body" name="body" placeholder="มีอะไรอยากแบ่งปันไหม?" maxLength={2000}/></div>
-    {placeData && <ComposerPlaceAttachment placeData={placeData} onRemove={() => setPlaceData("")}/>}
+    <div className={styles.composerTop}>{avatarUrl ? <img className={styles.avatar} src={avatarUrl} alt={`รูปโปรไฟล์ ${name}`} style={{ objectFit: "cover" }}/> : <span className={styles.avatar} aria-label={`รูปโปรไฟล์ ${name}`}>{name.slice(0, 1).toUpperCase()}</span>}<label className={styles.srOnly} htmlFor="post-body">เขียนโพสต์</label><textarea id="post-body" name="body" placeholder="มีอะไรอยากแบ่งปันไหม?" maxLength={2000}/></div>
     {images.length > 0 && <div className="postPreviewGrid" aria-label={`รูปที่เลือก ${images.length} รูป`}>{images.map((image, index) => <div className="postPreviewItem" key={image.id}><div className="postPreviewImageWrap"><img className="postPreviewImage" src={image.url} alt={image.alt || `ตัวอย่างรูปที่ ${index + 1}: ${image.file.name}`}/><button type="button" className="postPreviewRemove" onClick={() => removeImage(image.id)} aria-label={`เอารูปที่ ${index + 1} ออก`}>×</button></div><input className="postPreviewAlt" name="altText" value={image.alt} onChange={event => updateAlt(image.id, event.currentTarget.value)} placeholder={`คำอธิบายรูป ${index + 1}`} maxLength={200}/><span className="postPreviewSize">{(image.file.size / 1024).toFixed(0)} KB</span></div>)}</div>}
     {fileError && <p className="postImageError" role="alert">{fileError}</p>}
-    <div className={styles.composerBottom}><label className={styles.fileButton} htmlFor="image"><Icon name="image"/> <span>{images.length ? `เพิ่มรูป (${images.length})` : "เพิ่มรูป"}</span><input ref={inputRef} id="image" name="image" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => chooseFiles(event.currentTarget.files)}/></label><FriendTagPicker friends={friends}/><SubmitButton disabled={Boolean(fileError)}/></div>
+    <div className={styles.composerBottom}><div className={styles.composerTools}><label className={styles.fileButton} htmlFor="image"><Icon name="image"/> <span>{images.length ? `เพิ่มรูป (${images.length})` : "เพิ่มรูป"}</span><input ref={inputRef} id="image" name="image" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => chooseFiles(event.currentTarget.files)}/></label><FriendTagPicker friends={friends} scrollable/><PostLocationPicker value={place} onChange={setPlace} toolbar/></div><SubmitButton disabled={Boolean(fileError)}/></div>
     <p className={styles.hint}>เพิ่มรูปได้หลายรูป · รูปละไม่เกิน 8 MB · JPEG, PNG, WebP หรือ GIF</p>
   </form>;
 }
 
-function ComposerPlaceAttachment({ placeData, onRemove }: { placeData: string; onRemove: () => void }) {
-  let place: PlaceResult | null = null;
-  try { place = JSON.parse(placeData) as PlaceResult; } catch { place = null; }
-  return <div className={placeStyles.composerPlaceAttachment}><span aria-hidden="true">⌖</span><div><b>{place?.name ?? "สถานที่ที่เลือก"}</b><small>{place?.address || "ข้อมูลสถานที่จาก OpenStreetMap"}</small></div><button type="button" onClick={onRemove} aria-label="เอาสถานที่ออกจากโพสต์">×</button></div>;
-}
+function parsePlaceData(value?: string): PlaceResult | null { if (!value) return null; try { return JSON.parse(value) as PlaceResult; } catch { return null; } }
 
 function SubmitButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
