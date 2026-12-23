@@ -75,7 +75,7 @@ export async function editPost(form: FormData) {
   if (body.length > 2000) fail("ข้อความยาวเกิน 2,000 ตัวอักษร");
   if (placeData.length > 4000) fail("ข้อมูลสถานที่ไม่ถูกต้อง");
   const post = await db.post.findFirst({ where: { id, authorId: user.id }, select: { id: true, media: { select: { id: true, kind: true, sortOrder: true } }, notifications: { where: { type: "POST_TAG" }, select: { recipientId: true } } } });
-  if (!post) fail("ไม่พบโพสต์หรือคุณไม่มีสิทธิ์แก้ไข");
+  if (!post) return fail("ไม่พบโพสต์หรือคุณไม่มีสิทธิ์แก้ไข");
   const files = form.getAll("image").filter((item): item is File => item instanceof File && item.size > 0);
   const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
   for (const file of files) {
@@ -90,7 +90,7 @@ export async function editPost(form: FormData) {
   }
   const candidateTags = readTaggedUserIds(form);
   const taggedUserIds = await validateFriendTagIds(user.id, candidateTags);
-  if (!taggedUserIds) fail("แท็กได้เฉพาะเพื่อน และไม่เกิน 20 คน");
+  if (!taggedUserIds) return fail("แท็กได้เฉพาะเพื่อน และไม่เกิน 20 คน");
   const altTexts = form.getAll("altText").map(value => String(value).trim().slice(0, 200));
   const directory = path.join(process.cwd(), "public", "uploads");
   if (files.length) await mkdir(directory, { recursive: true });

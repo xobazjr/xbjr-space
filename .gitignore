@@ -33,6 +33,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# Local backup/maintenance script
+/backup.scr
+
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example

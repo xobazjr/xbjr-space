@@ -17,6 +17,24 @@ npm run dev
 
 เปิด `http://localhost:3000` สมัครบัญชีเพื่อสร้างโพสต์และคอมเมนต์ รูปภาพที่อัปโหลดเก็บใน `public/uploads` (ขนาดสูงสุด 8 MB) จึงเหมาะกับการพัฒนาในเครื่องเท่านั้น
 
+## Deploy บน Linux พร้อม Cloudflare Tunnel
+
+Tunnel ของ `space.xobazjr.com` ชี้ไปที่ `http://localhost:3001` ให้ติดตั้งแอปเป็น systemd user service เพื่อให้เริ่มเองเมื่อบูตและเริ่มใหม่เมื่อ process ล้ม:
+
+```bash
+chmod +x scripts/install-production-service.sh
+./scripts/install-production-service.sh
+```
+
+สคริปต์นี้ติดตั้ง dependencies, สร้าง Prisma Client, deploy migrations, build แอป และเปิด service แบบ auto-restart ที่พอร์ต 3001 โดยต้องมี `.env` ที่ตั้ง `DATABASE_URL` ถูกต้อง, Node.js/npm และ systemd; ครั้งแรกอาจขอ sudo เพื่อเปิด linger ให้ service ทำงานหลัง logout และหลัง reboot
+
+ดูสถานะและ log ด้วย:
+
+```bash
+systemctl --user status xbjr-space.service
+journalctl --user -u xbjr-space.service -f
+```
+
 ## ฟังก์ชัน
 
 - สมัคร เข้าสู่ระบบ ออกจากระบบ และ session cookie แบบ HTTP-only

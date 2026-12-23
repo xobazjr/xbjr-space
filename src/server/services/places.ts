@@ -182,18 +182,20 @@ export async function searchPlaces({ query, origin, radiusKm, category }: { quer
 export function validatePlace(value: unknown): PlaceResult | null {
   if (!value || typeof value !== "object") return null;
   const place = value as Partial<PlaceResult>;
-  const osmId = typeof place.providerPlaceId === "string" && /^(node|way|relation)\/\d+$/.test(place.providerPlaceId);
-  const pinnedCoordinates = typeof place.providerPlaceId === "string" && /^pin\/-?\d+\.\d{6},-?\d+\.\d{6}$/.test(place.providerPlaceId);
+  if (typeof place.providerPlaceId !== "string") return null;
+  const osmId = /^(node|way|relation)\/\d+$/.test(place.providerPlaceId);
+  const pinnedCoordinates = /^pin\/-?\d+\.\d{6},-?\d+\.\d{6}$/.test(place.providerPlaceId);
   if (place.provider !== "osm" || (!osmId && !pinnedCoordinates)) return null;
+  const providerPlaceId = place.providerPlaceId;
   if (typeof place.name !== "string" || !place.name.trim() || place.name.length > 240) return null;
   if (!place.category || !["attraction", "mall", "cafe", "restaurant", "park", "other"].includes(place.category)) return null;
   if (!Number.isFinite(place.latitude) || !Number.isFinite(place.longitude) || Math.abs(place.latitude!) > 90 || Math.abs(place.longitude!) > 180) return null;
-  const [type, id] = place.providerPlaceId.split("/");
+  const [type, id] = providerPlaceId.split("/");
   const mapUrl = pinnedCoordinates
     ? `https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=17/${place.latitude}/${place.longitude}`
     : `https://www.openstreetmap.org/${type}/${id}`;
   return {
-    provider: "osm", providerPlaceId: place.providerPlaceId, name: place.name.trim(), category: place.category,
+    provider: "osm", providerPlaceId, name: place.name.trim(), category: place.category,
     address: typeof place.address === "string" ? place.address.slice(0, 500) : "",
     latitude: place.latitude!, longitude: place.longitude!,
     mapUrl, photoUrl: null,
