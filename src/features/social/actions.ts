@@ -11,6 +11,7 @@ import { clearSession, createSession, requireUser } from "@/src/lib/auth";
 import { MAX_IMAGE_BYTES } from "@/src/lib/limits";
 import { validatePlace } from "@/src/server/services/places";
 import { readTaggedUserIds, validateFriendTagIds } from "@/src/server/services/post-tags";
+import { isSupportedPostImage, normalizePostImage } from "@/src/server/media/normalize-post-image";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 const fail = (message: string, route = "/"): never => redirect(`${route}?error=${encodeURIComponent(message)}`);
@@ -43,19 +44,20 @@ export async function createPost(form: FormData) {
   if (!body && files.length === 0 && !placeData) fail("เขียนข้อความ เลือกรูป หรือแนบสถานที่ก่อนโพสต์");
   if (body.length > 2000) fail("ข้อความยาวเกิน 2,000 ตัวอักษร");
   if (placeData.length > 4000) fail("ข้อมูลสถานที่ไม่ถูกต้อง");
-  const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
   for (const file of files) {
     if (file.size > MAX_IMAGE_BYTES) fail("รูปแต่ละไฟล์ต้องมีขนาดไม่เกิน 8 MB");
-    if (!allowed.has(file.type)) fail("รองรับเฉพาะ JPEG, PNG, WebP หรือ GIF");
+    if (!isSupportedPostImage(file)) fail("รองรับเฉพาะ JPEG, PNG, WebP, GIF หรือ HEIC/HEIF");
   }
   let media: { url: string; mimeType: string; sizeBytes: bigint; altText: string; kind: string; sortOrder: number }[] = [];
   if (files.length) {
     const dir = path.join(process.cwd(), "public", "uploads"); await mkdir(dir, { recursive: true });
     const altTexts = form.getAll("altText").map(value => String(value).trim().slice(0, 200));
     media = await Promise.all(files.map(async (file, index) => {
-      const ext = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1]; const filename = `${randomUUID()}.${ext}`;
-      await writeFile(path.join(dir, filename), Buffer.from(await file.arrayBuffer()));
-      return { url: `/uploads/${filename}`, mimeType: file.type, sizeBytes: BigInt(file.size), altText: altTexts[index] ?? "", kind: "image", sortOrder: index };
+      let normalized: Awaited<ReturnType<typeof normalizePostImage>>;
+      try { normalized = await normalizePostImage(file); } catch { fail("ไฟล์รูปนี้อ่านไม่ได้ กรุณาเลือกรูปใหม่"); }
+      const filename = `${randomUUID()}.${normalized.extension}`;
+      await writeFile(path.join(dir, filename), normalized.buffer);
+      return { url: `/uploads/${filename}`, mimeType: normalized.mimeType, sizeBytes: BigInt(normalized.buffer.length), altText: altTexts[index] ?? "", kind: "image", sortOrder: index };
     }));
   }
   let place = null;
@@ -77,9 +79,8 @@ export async function editPost(form: FormData) {
   const post = await db.post.findFirst({ where: { id, authorId: user.id }, select: { id: true, media: { select: { id: true, kind: true, sortOrder: true } }, notifications: { where: { type: "POST_TAG" }, select: { recipientId: true } } } });
   if (!post) return fail("ไม่พบโพสต์หรือคุณไม่มีสิทธิ์แก้ไข");
   const files = form.getAll("image").filter((item): item is File => item instanceof File && item.size > 0);
-  const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
   for (const file of files) {
-    if (!allowed.has(file.type)) fail("รองรับเฉพาะ JPEG, PNG, WebP หรือ GIF");
+    if (!isSupportedPostImage(file)) fail("รองรับเฉพาะ JPEG, PNG, WebP, GIF หรือ HEIC/HEIF");
     if (file.size > MAX_IMAGE_BYTES) fail("รูปแต่ละไฟล์ต้องมีขนาดไม่เกิน 8 MB");
   }
   if (!body && !placeData && !post.media.length && !files.length) fail("โพสต์ต้องมีข้อความ รูปภาพ หรือสถานที่อย่างน้อยหนึ่งรายการ");
@@ -95,10 +96,11 @@ export async function editPost(form: FormData) {
   const directory = path.join(process.cwd(), "public", "uploads");
   if (files.length) await mkdir(directory, { recursive: true });
   const media = await Promise.all(files.map(async (file, index) => {
-    const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-    const filename = `${randomUUID()}.${extension}`;
-    await writeFile(path.join(directory, filename), Buffer.from(await file.arrayBuffer()));
-    return { url: `/uploads/${filename}`, mimeType: file.type, sizeBytes: BigInt(file.size), altText: altTexts[index] ?? "", kind: "image", sortOrder: Math.max(-1, ...post.media.map(item => item.sortOrder)) + index + 1 };
+    let normalized: Awaited<ReturnType<typeof normalizePostImage>>;
+    try { normalized = await normalizePostImage(file); } catch { fail("ไฟล์รูปนี้อ่านไม่ได้ กรุณาเลือกรูปใหม่"); }
+    const filename = `${randomUUID()}.${normalized.extension}`;
+    await writeFile(path.join(directory, filename), normalized.buffer);
+    return { url: `/uploads/${filename}`, mimeType: normalized.mimeType, sizeBytes: BigInt(normalized.buffer.length), altText: altTexts[index] ?? "", kind: "image", sortOrder: Math.max(-1, ...post.media.map(item => item.sortOrder)) + index + 1 };
   }));
   await db.$transaction(async tx => {
     const savedPlace = place ? await tx.place.upsert({ where: { provider_providerPlaceId: { provider: place.provider, providerPlaceId: place.providerPlaceId } }, create: { provider: place.provider, providerPlaceId: place.providerPlaceId, name: place.name, category: place.category, address: place.address, latitude: place.latitude, longitude: place.longitude }, update: { name: place.name, category: place.category, address: place.address, latitude: place.latitude, longitude: place.longitude } }) : null;

@@ -11,7 +11,8 @@ import styles from "@/app/page.module.css";
 import { FriendTagPicker } from "./friend-tag-picker";
 import type { FriendTagOption } from "@/src/server/services/post-tags";
 
-const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"]);
+const acceptedExtensions = /\.(jpe?g|png|webp|gif|heic|heif)$/i;
 type PreviewImage = { id: string; file: File; url: string; alt: string };
 
 export function PostComposer({ name, avatarUrl, placeData: initialPlaceData, friends }: { name: string; avatarUrl?: string | null; placeData?: string; friends: FriendTagOption[] }) {
@@ -28,7 +29,7 @@ export function PostComposer({ name, avatarUrl, placeData: initialPlaceData, fri
     if (!selected?.length) return;
     setFileError("");
     const valid = Array.from(selected).filter(file => {
-      if (!allowedTypes.has(file.type)) { setFileError("รองรับเฉพาะ JPEG, PNG, WebP หรือ GIF"); return false; }
+      if (!allowedTypes.has(file.type.toLowerCase()) && !acceptedExtensions.test(file.name)) { setFileError("รองรับเฉพาะ JPEG, PNG, WebP, GIF หรือ HEIC/HEIF"); return false; }
       if (file.size > MAX_IMAGE_BYTES) { setFileError("รูปแต่ละไฟล์ต้องมีขนาดไม่เกิน 8 MB"); return false; }
       return true;
     });
@@ -70,8 +71,8 @@ export function PostComposer({ name, avatarUrl, placeData: initialPlaceData, fri
     <div className={styles.composerTop}>{avatarUrl ? <img className={styles.avatar} src={avatarUrl} alt={`รูปโปรไฟล์ ${name}`} style={{ objectFit: "cover" }}/> : <span className={styles.avatar} aria-label={`รูปโปรไฟล์ ${name}`}>{name.slice(0, 1).toUpperCase()}</span>}<label className={styles.srOnly} htmlFor="post-body">เขียนโพสต์</label><textarea id="post-body" name="body" placeholder="มีอะไรอยากแบ่งปันไหม?" maxLength={2000}/></div>
     {images.length > 0 && <div className="postPreviewGrid" aria-label={`รูปที่เลือก ${images.length} รูป`}>{images.map((image, index) => <div className="postPreviewItem" key={image.id}><div className="postPreviewImageWrap"><img className="postPreviewImage" src={image.url} alt={image.alt || `ตัวอย่างรูปที่ ${index + 1}: ${image.file.name}`}/><button type="button" className="postPreviewRemove" onClick={() => removeImage(image.id)} aria-label={`เอารูปที่ ${index + 1} ออก`}>×</button></div><input className="postPreviewAlt" name="altText" value={image.alt} onChange={event => updateAlt(image.id, event.currentTarget.value)} placeholder={`คำอธิบายรูป ${index + 1}`} maxLength={200}/><span className="postPreviewSize">{(image.file.size / 1024).toFixed(0)} KB</span></div>)}</div>}
     {fileError && <p className="postImageError" role="alert">{fileError}</p>}
-    <div className={styles.composerBottom}><div className={styles.composerTools}><label className={styles.fileButton} htmlFor="image"><Icon name="image"/> <span>{images.length ? `เพิ่มรูป (${images.length})` : "เพิ่มรูป"}</span><input ref={inputRef} id="image" name="image" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" onChange={event => chooseFiles(event.currentTarget.files)}/></label><FriendTagPicker friends={friends} scrollable/><PostLocationPicker value={place} onChange={setPlace} toolbar/></div><SubmitButton disabled={Boolean(fileError)}/></div>
-    <p className={styles.hint}>เพิ่มรูปได้หลายรูป · รูปละไม่เกิน 8 MB · JPEG, PNG, WebP หรือ GIF</p>
+    <div className={styles.composerBottom}><div className={styles.composerTools}><label className={styles.fileButton} htmlFor="image"><Icon name="image"/> <span>{images.length ? `เพิ่มรูป (${images.length})` : "เพิ่มรูป"}</span><input ref={inputRef} id="image" name="image" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.heic,.heif" onChange={event => chooseFiles(event.currentTarget.files)}/></label><FriendTagPicker friends={friends} scrollable/><PostLocationPicker value={place} onChange={setPlace} toolbar/></div><SubmitButton disabled={Boolean(fileError)}/></div>
+    <p className={styles.hint}>เพิ่มรูปได้หลายรูป · รูปละไม่เกิน 8 MB · JPEG, PNG, WebP, GIF หรือ HEIC/HEIF (จะแปลงเป็น JPEG)</p>
   </form>;
 }
 
